@@ -2,19 +2,23 @@
 
 An offline Android journal with rich text, photos, voice notes, daily tasks and milestones. This independent edition of [KeepSake](https://github.com/parvgotnerfed-dev/keepsake) installs alongside the original. It has no account system or network permission.
 
-**Version 1.01** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
+**[Version 2](https://github.com/parvgotnerfed-dev/KeepSake-FOSS/releases/tag/v2)** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
 
 ## Using KeepSake
 
+- Type `/` on a new line or after a space to open writing commands. Choose lists, a quote, a divider, headings, indentation, alignment or files. Keep typing to leave a literal slash. **Aa** opens the font and size menus.
+- Titles wrap to three visible lines with a 240-character limit. Photos and files appear at the cursor. Drag the handle above a card, or place the cursor first, tap the handle and choose **Move to cursor**. Choose **Write below** to resume writing under a card. Older attachments start below the original text.
+- Open **Settings → Appearances** for UI skins, backgrounds, app icons and reduced motion. **Preferences** includes the 24-hour day boundary, app lock and removal of an empty vault’s PIN. **Sync and Backup → Encrypted sync** lets you export and restore a passphrase-protected snapshot manually. **About KeepSake** contains legal documents, donations and the manual update check.
+
 - Open **My Day**, write, then tap **Save**. Pick a mood and tags if you like. The vault is in the top bar. Find your quarterly review in **Insights**.
 - Add **My Day**, **To-do** and **Add milestone** from the Android widget picker. Tap a task to complete or reopen it. Use + to add tasks. Writing panels save separate ordinary pages. With app lock on, the list stays hidden until you authenticate in the panel.
-- **Settings → Check for updates** opens a browser to compare your installed version with the latest GitHub release. If you installed through F-Droid, use that client for upgrades.
-- Turn on **Settings → Lock KeepSake** for device authentication. Android 11+ offers strong biometrics or screen credentials. Earlier versions use Android screen credentials.
+- **Settings → About KeepSake → Check for updates** opens a browser to compare your installed version with the latest GitHub release. If you installed through F-Droid, use that client for upgrades.
+- Turn on **Settings → Preferences → Lock KeepSake** for device authentication. Android 11+ offers strong biometrics or screen credentials. Earlier versions use Android screen credentials.
 - The vault uses its own 6–16 digit PIN. Choose a long, unpredictable one. A fifth failed attempt starts a one-minute delay. Further failures double the delay up to a day. A successful unlock clears it. There is no automatic deletion. **A lost vault PIN means permanent loss of vault contents**, even from backups.
 
 ## Backups and migration
 
-In the original KeepSake app, export an encrypted local .kps backup. Keep the passphrase and vault PIN. Install this app, open **Settings → Encrypted backups → Restore**, select the file and verify your entries before removing the old app. Restore replaces the destination journal. Make a separate backup of any existing entries first. Formats 1 and 2 are supported.
+In the original KeepSake app, export an encrypted local .kps backup. Keep the passphrase and vault PIN. Install this app, open **Settings → Sync and Backup → Encrypted sync → Restore**, select the file and verify your entries before removing the old app. Restore replaces the destination journal. Make a separate backup of any existing entries first. Formats 1 and 2 are supported.
 
 **Download readable ZIP** exports UTF-8 text, JSON, original attachments, tasks, wallpaper and settings. Vault content is excluded by default. This ZIP is unencrypted and intended for use outside KeepSake. Use .kps to restore. App lock settings stay on the device.
 

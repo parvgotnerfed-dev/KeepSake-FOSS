@@ -19,30 +19,71 @@ function sound(){
  bindVolume($('#volume'));
 }
 const cutoff=()=>String(Math.floor(pref.cut/60)).padStart(2,'0')+':'+String(pref.cut%60).padStart(2,'0');
+let section='';
+const sections={
+ appearances:['Appearances','studio'], preferences:['Preferences','settings'],
+ sync:['Sync and Backup','download'], about:['About KeepSake','book'],
+ skins:['UI skins','studio','appearances'], grounds:['Backgrounds','photo','appearances'],
+ icons:['App icons','core','appearances'],
+ encrypted:['Encrypted sync','lock','sync']
+};
+function settingRows(keys){
+ return keys.map(key=>{
+   const [name,symbol]=sections[key];
+   return btn('section',`<span class="setting-icon">${icon(symbol,22)}</span><span class="grow">${name}</span>${icon('next',18)}`,'','quiet full left',key);
+ }).join('');
+}
 function settings(){
- return title('Settings')+`<div class="col">
- ${btn('go',icon('studio',29)+'<div class="grow"><h3>Studio</h3><small>Skins, app icons and backgrounds</small></div>'+icon('next'),'','card left full','studio')}
- <section class="card"><h3>My journal</h3>
- <label class="line"><div class="grow"><b>My day ends at</b><p>Before this time, writing counts for the previous date. Saved days stay put.</p></div>
- <input style="width:128px" id="cut" type="time" value="${cutoff()}"></label>
- <label class="line"><div class="grow"><b>Lite / Reduce Motion</b><p>Still backgrounds and simpler transitions.</p></div><input type="checkbox" id="lite" ${pref.lite?'checked':''}></label>
- <label class="line"><div class="grow"><b>Lock KeepSake</b><p>Use biometrics or your phone’s screen lock each time you return. Hides tasks on home screen widgets.</p></div><input type="checkbox" id="appLock" ${lockEnabled?'checked':''}></label>
- ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}
- </section>
- <section class="card col"><h3>Encrypted backups</h3><p>Save a snapshot with a separate passphrase. You’ll also need your vault PIN to read private pages.</p>
+ if(!section)return title('Settings')+`<section class="card settings-list">${settingRows(['appearances','preferences','sync','about'])}</section>`;
+ const [name,,parent='']=sections[section];
+ const top=`<div class="row studio-title">${ib('section','back','Back to '+(parent?sections[parent][0]:'Settings'),parent)}<h1>${name}</h1></div>`;
+ if(['skins','icons','grounds'].includes(section))return top+gallery(section);
+ if(section==='encrypted')return top+`<div class="col"><section class="card col"><p>Save a snapshot with a separate passphrase. You’ll also need your vault PIN to read private pages.</p>
  <span class="cap">On this device</span><div class="row">${btn('backup','Export','download','grow','export')+btn('backup','Restore','undo','grow','restore')}</div>
  </section>
  <section class="card col"><h3>Take your data with you</h3>
  <p>Get your entries as text and JSON, with original attachments, tasks and preferences.</p>
- ${btn('portable','Download readable ZIP','download','full')}</section>
- <section class="card"><h3>KeepSake · v1.01</h3>
- ${btn('updates','Check for updates','download','quiet full left')+btn('donate','Click to donate','next','quiet full left')+btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Open-source licenses','book','quiet full left','licenses')}</section></div>`;
+ ${btn('portable','Download readable ZIP','download','full')}</section></div>`;
+ let list;
+ if(section==='appearances')list=settingRows(['skins','grounds','icons'])+`
+ <label class="line"><div class="grow"><b>Lite / Reduce Motion</b><p>Still backgrounds and simpler transitions.</p></div><input type="checkbox" id="lite" ${pref.lite?'checked':''}></label>`;
+ if(section==='preferences')list=btn('clock',`<span class="grow">My day ends at</span><span id="cut">${cutoff()}</span>${icon('next',18)}`,'','quiet full left')+`
+ <label class="line"><div class="grow"><b>Lock KeepSake</b><p>Use biometrics or your screen lock on return. Hide tasks on widgets.</p></div><input type="checkbox" id="appLock" ${lockEnabled?'checked':''}></label>
+ ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}`;
+ if(section==='sync')list=settingRows(['encrypted']);
+ if(section==='about')list=`<small>KeepSake FOSS v2</small>
+ ${btn('updates','Check for updates','download','quiet full left')+btn('donate','Donate to KeepSake','heart','quiet full left')+btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Open-source licenses','book','quiet full left','licenses')}`;
+ return top+`<section class="card settings-list">${list}</section>`;
 }
+actions.section=key=>{
+ section=key;
+ $('main').innerHTML=settings();
+ window.scrollTo(0,0);
+};
+actions.clock=()=>{
+ const parts=cutoff().split(':');
+ const unit=(label,n)=>`<div class="col">
+ ${ib('tick','plus','Increase '+label,n+':1','circle')}
+ <input inputmode="numeric" maxlength="2" id="time${n}" aria-label="${label}" value="${parts[n]}">
+ ${btn('tick','−','','circle',n+':-1',`aria-label="Decrease ${label}"`)}
+ </div>`;
+ modal('My day ends at',`<div class="clock-row">${unit('Hours',0)}<b>:</b>${unit('Minutes',1)}</div>
+ <p>Use 24-hour time. Writing before this time counts toward the previous day. Saved dates stay the same.</p>${btn('setTime','Save time','check','primary')}`);
+ $$('.clock-row input').forEach(el=>el.onfocus=()=>el.select());
+};
+actions.tick=value=>{
+ const [n,step]=value.split(':').map(Number),field=$('#time'+n),limit=n?60:24;
+ field.value=String(((Number(field.value)||0)+step+limit)%limit).padStart(2,'0');
+};
+actions.setTime=async()=>{
+ const values=$$('.clock-row input').map(field=>field.value);
+ if(values.some((v,i)=>!/^\d{1,2}$/.test(v)||+v>=(i?60:24)))return say('Choose a time between 00:00 and 23:59.');
+ pref.cut=+values[0]*60+Number(values[1]);
+ await savePrefs();chosenDay.home=chosenDay.todo='';
+ dismiss();if($('#cut'))$('#cut').textContent=cutoff();
+};
 document.addEventListener('change',async e=>{
- if(e.target.id==='cut'&&e.target.value){
-    const [h,m]=e.target.value.split(':').map(Number);
-    pref.cut=h*60+m;await savePrefs();chosenDay.home=chosenDay.todo='';say('Day boundary saved.');
- }
+
  if(e.target.id==='appLock'){
    const field=e.target;field.disabled=true;
    try{lockEnabled=await api('setLock',{enabled:field.checked})}
@@ -93,12 +134,12 @@ async function backup(which){
  };
 }
 async function restyle(){
- const y=window.scrollY;appearance();await savePrefs();header();nav();$('main').innerHTML=studio();window.scrollTo(0,y);
+ const y=window.scrollY;appearance();await savePrefs();if(route!=='settings')return;header();nav();$('main').innerHTML=settings();window.scrollTo(0,y);
 }
 Object.assign(actions,{
  unlock:()=>pinPrompt(),backup,sound,updates:()=>api('updates'),donate:()=>api('donate'),
  portable:()=>{
-   modal('Download a readable ZIP',`<p>This ZIP is unencrypted. Anyone who gets it can read it. For a restorable copy, use Encrypted backups.</p>
+   modal('Download a readable ZIP',`<p>This ZIP is unencrypted. Anyone who gets it can read it. For a restorable copy, use Encrypted sync.</p>
    ${stamp.pin?'<label class="line"><input type="checkbox" id="includeVault">Include private pages in clear text</label><input id="exportPin" hidden type="password" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="Vault PIN">':''}
    ${btn('writeZip','Choose location','download','primary')}`);
    if($('#includeVault'))$('#includeVault').onchange=e=>{$('#exportPin').hidden=!e.target.checked;$('#exportPin').value=''};
