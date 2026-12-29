@@ -180,6 +180,7 @@ with sync_playwright() as pw:
     act('writeZip')
     act('backup','export');pg.fill('#pass','long test password');pg.fill('#again','long test password');act('transfer')
     act('backup','restore');pg.fill('#pass','long test password');pg.check('#sure');act('transfer')
+    pg.wait_for_selector('.hero');act('go','settings')
     act('go','studio');snap('studio');check()
     assert pg.locator('.sample-screen').count()==12
     assert len(set(pg.locator('.sample-screen').evaluate_all('els=>els.map(e=>e.offsetHeight)')))==1
