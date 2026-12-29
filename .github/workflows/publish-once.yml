@@ -1,0 +1,62 @@
+name: Publish KeepSake FOSS v3
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-once.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.before == 'ca00ffad50e0dd3562a84e4e599ec5242f9879ac'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ca00ffad50e0dd3562a84e4e599ec5242f9879ac
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          node tests/logic.test.js
+          for script in app/src/main/assets/*.js; do node --check "$script"; done
+          bash gradlew --no-daemon -PgithubApk :app:lintVitalRelease :app:testDebugUnitTest
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify digest, certificate and app identity before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=KeepSake-FOSS-3.apk
+          gh api "repos/$GH_REPO/git/blobs/f442e38c624b6f686fe08b4e025b93bf320c2767" --jq .content | base64 -d > "$apk"
+          echo "3e0d93755dc19fc85ab6e75f1ac566a3048029a476c46112717fa7436f063b0c  $apk" | sha256sum -c -
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$bt/apksigner" ]; then bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); fi
+          "$bt/apksigner" verify --print-certs "$apk" > cert
+          grep -i dbb90ebc2960492588156f3c7b223fc0fa6558c4b8a4a67757cff9c425b65ca1 cert
+          "$bt/aapt" dump badging "$apk" > info
+          grep -F "package: name='io.github.parvgotnerfed_dev.keepsake.foss' versionCode='4' versionName='3'" info
+          grep -q android.permission.INTERNET info
+          grep -q android.permission.REQUEST_INSTALL_PACKAGES info
+          cat > notes <<'NOTES'
+          - For future releases, tap Settings → Check for updates, choose Download update, then approve installation in Android. There are no automatic checks or forced updates.
+          - Tap Recent memories or its arrow to collapse and expand your entries.
+          - Use / → Block quote for a shaded quote with a vertical bar. Press Enter to continue in regular text.
+          - Insights shows a flame and current streak next to the month. Open Preview my Wrapped for the quarterly recap.
+          - Donations and update checks are in Settings. About lists licenses. Privacy information is in Preferences.
+          
+          Install over the GitHub v2 build. This GitHub APK adds internet and install permissions for manual updates. The default F-Droid build stays offline and uses the F-Droid client for updates.
+          
+          SHA-256 3e0d93755dc19fc85ab6e75f1ac566a3048029a476c46112717fa7436f063b0c
+          NOTES
+          gh release create v3 "$apk" --target ca00ffad50e0dd3562a84e4e599ec5242f9879ac --title "KeepSake FOSS v3" --notes-file notes --latest
