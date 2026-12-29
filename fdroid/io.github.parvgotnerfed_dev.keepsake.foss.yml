@@ -1,9 +1,10 @@
 Categories:
+  - Task
   - Writing
 License: Apache-2.0
 SourceCode: https://github.com/parvgotnerfed-dev/KeepSake-FOSS
 IssueTracker: https://github.com/parvgotnerfed-dev/KeepSake-FOSS/issues
-Donate: https://github.com/parvgotnerfed-dev/KeepSake-FOSS/blob/main/donation.md
+Donate: https://github.com/parvgotnerfed-dev/KeepSake-FOSS/blob/HEAD/donation.md
 
 AutoName: KeepSake
 
@@ -13,7 +14,7 @@ Repo: https://github.com/parvgotnerfed-dev/KeepSake-FOSS.git
 Builds:
   - versionName: '1.00'
     versionCode: 1
-    commit: v1.00
+    commit: 286bfc4513948738d20c85452335bafd80bb8443
     subdir: app
     gradle:
       - yes

@@ -32,7 +32,7 @@ The unsigned APK is under app/build/outputs/apk/release/. There is no API key, s
 
 ## F-Droid
 
-The repository contains the Gradle project, a pinned wrapper, a [build recipe](fdroid/io.github.parvgotnerfed_dev.keepsake.foss.yml) for fdroiddata and English Fastlane metadata. The recipe uses the v1.00 tag. F-Droid reviews and signs its own builds. A GitHub-signed APK and an F-Droid-signed APK may require a backup, uninstall and restore to switch between them.
+The repository contains the Gradle project, a pinned wrapper, a [build recipe](fdroid/io.github.parvgotnerfed_dev.keepsake.foss.yml) for fdroiddata and English Fastlane metadata. The recipe pins the v1.00 revision, including the icon and six phone screenshots. The screenshots show the app’s journal interface with fictional sample entries. F-Droid reviews and signs its own builds. A GitHub-signed APK and an F-Droid-signed APK may require a backup, uninstall and restore to switch between them.
 
 ## Project information
 
