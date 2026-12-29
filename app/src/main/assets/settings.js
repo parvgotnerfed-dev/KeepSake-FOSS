@@ -34,7 +34,7 @@ function settingRows(keys){
  }).join('');
 }
 function settings(){
- if(!section)return title('Settings')+`<section class="card settings-list">${settingRows(['appearances','preferences','sync','about'])}</section>`;
+ if(!section)return title('Settings')+`<section class="card settings-list">${settingRows(['appearances','preferences','sync','about'])}</section><section class="card settings-list actions-card">${btn('updates','Check for updates','download','quiet full left')+btn('donate','Donate to KeepSake','heart','quiet full left')}</section>`;
  const [name,,parent='']=sections[section];
  const top=`<div class="row studio-title">${ib('section','back','Back to '+(parent?sections[parent][0]:'Settings'),parent)}<h1>${name}</h1></div>`;
  if(['skins','icons','grounds'].includes(section))return top+gallery(section);
@@ -49,10 +49,11 @@ function settings(){
  <label class="line"><div class="grow"><b>Lite / Reduce Motion</b><p>Still backgrounds and simpler transitions.</p></div><input type="checkbox" id="lite" ${pref.lite?'checked':''}></label>`;
  if(section==='preferences')list=btn('clock',`<span class="grow">My day ends at</span><span id="cut">${cutoff()}</span>${icon('next',18)}`,'','quiet full left')+`
  <label class="line"><div class="grow"><b>Lock KeepSake</b><p>Use biometrics or your screen lock on return. Hide tasks on widgets.</p></div><input type="checkbox" id="appLock" ${lockEnabled?'checked':''}></label>
- ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}`;
+ ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}
+ ${btn('legal','Privacy policy','book','quiet full left','privacy')}`;
  if(section==='sync')list=settingRows(['encrypted']);
- if(section==='about')list=`<small>KeepSake FOSS v2</small>
- ${btn('updates','Check for updates','download','quiet full left')+btn('donate','Donate to KeepSake','heart','quiet full left')+btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Open-source licenses','book','quiet full left','licenses')}`;
+ if(section==='about')list=`<small>KeepSake FOSS v3</small>
+ ${btn('legal','Open-source licenses','book','quiet full left','licenses')}`;
  return top+`<section class="card settings-list">${list}</section>`;
 }
 actions.section=key=>{
@@ -137,7 +138,7 @@ async function restyle(){
  const y=window.scrollY;appearance();await savePrefs();if(route!=='settings')return;header();nav();$('main').innerHTML=settings();window.scrollTo(0,y);
 }
 Object.assign(actions,{
- unlock:()=>pinPrompt(),backup,sound,updates:()=>api('updates'),donate:()=>api('donate'),
+ unlock:()=>pinPrompt(),backup,sound,donate:()=>api('donate'),
  portable:()=>{
    modal('Download a readable ZIP',`<p>This ZIP is unencrypted. Anyone who gets it can read it. For a restorable copy, use Encrypted sync.</p>
    ${stamp.pin?'<label class="line"><input type="checkbox" id="includeVault">Include private pages in clear text</label><input id="exportPin" hidden type="password" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="Vault PIN">':''}

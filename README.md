@@ -1,18 +1,19 @@
 # KeepSake
 
-An offline Android journal with rich text, photos, voice notes, daily tasks and milestones. This independent edition of [KeepSake](https://github.com/parvgotnerfed-dev/keepsake) installs alongside the original. It has no account system or network permission.
+An offline Android journal with rich text, photos, voice notes, daily tasks and milestones. This independent edition of [KeepSake](https://github.com/parvgotnerfed-dev/keepsake) installs alongside the original. It has no account system. The default F-Droid build has no internet or installation permission. The GitHub build uses these permissions only for manual app updates.
 
-**[Version 2](https://github.com/parvgotnerfed-dev/KeepSake-FOSS/releases/tag/v2)** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
+**[Version 3](https://github.com/parvgotnerfed-dev/KeepSake-FOSS/releases/tag/v3)** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
 
 ## Using KeepSake
 
-- Type `/` on a new line or after a space to open writing commands. Choose lists, a quote, a divider, headings, indentation, alignment or files. Keep typing to leave a literal slash. **Aa** opens the font and size menus.
+- Tap **Recent memories** or its arrow to fold or expand your entries. Insights shows the active streak beside the month. Tap **Preview my Wrapped** for this quarter.
+- Type `/` on a new line or after a space to open writing commands. Choose lists, a block quote, a divider, headings, indentation, alignment or files. Keep typing to leave a literal slash. **Aa** opens the font and size menus.
 - Titles wrap to three visible lines with a 240-character limit. Photos and files appear at the cursor. Drag the handle above a card, or place the cursor first, tap the handle and choose **Move to cursor**. Choose **Write below** to resume writing under a card. Older attachments start below the original text.
-- Open **Settings → Appearances** for UI skins, backgrounds, app icons and reduced motion. **Preferences** includes the 24-hour day boundary, app lock and removal of an empty vault’s PIN. **Sync and Backup → Encrypted sync** lets you export and restore a passphrase-protected snapshot manually. **About KeepSake** contains legal documents, donations and the manual update check.
+- Open **Settings → Appearances** for UI skins, backgrounds, app icons and reduced motion. **Preferences** includes the 24-hour day boundary, app lock and removal of an empty vault’s PIN. **Sync and Backup → Encrypted sync** lets you export and restore a passphrase-protected snapshot manually. **About KeepSake** lists licenses. Privacy information is under Preferences. Donations and update checks are on the main Settings page.
 
 - Open **My Day**, write, then tap **Save**. Pick a mood and tags if you like. The vault is in the top bar. Find your quarterly review in **Insights**.
 - Add **My Day**, **To-do** and **Add milestone** from the Android widget picker. Tap a task to complete or reopen it. Use + to add tasks. Writing panels save separate ordinary pages. With app lock on, the list stays hidden until you authenticate in the panel.
-- **Settings → About KeepSake → Check for updates** opens a browser to compare your installed version with the latest GitHub release. If you installed through F-Droid, use that client for upgrades.
+- **Settings → Check for updates** in the GitHub APK checks for a newer release when tapped. Choose Download update to fetch and verify the APK. Allow installs from KeepSake in Android settings if prompted, return to KeepSake, tap Install update and confirm with Android. You can decline at any time. F-Droid builds use the F-Droid client instead.
 - Turn on **Settings → Preferences → Lock KeepSake** for device authentication. Android 11+ offers strong biometrics or screen credentials. Earlier versions use Android screen credentials.
 - The vault uses its own 6–16 digit PIN. Choose a long, unpredictable one. A fifth failed attempt starts a one-minute delay. Further failures double the delay up to a day. A successful unlock clears it. There is no automatic deletion. **A lost vault PIN means permanent loss of vault contents**, even from backups.
 
@@ -33,11 +34,13 @@ node tests/logic.test.js
 CHROMIUM=/usr/bin/chromium python3 tests/ui.py
 ```
 
+For the GitHub edition only, build with `./gradlew -PgithubApk assembleRelease`. That option adds the separate updater implementation and release permissions.
+
 The unsigned APK is under app/build/outputs/apk/release/. There is no API key, signing credential, Google mobile service or proprietary SDK to configure. Google Maven hosts the open-source Android build plugin and AndroidX artifacts. The application has no runtime dependency on Play Services.
 
 ## F-Droid
 
-The repository contains the Gradle project, a pinned wrapper, a [build recipe](fdroid/io.github.parvgotnerfed_dev.keepsake.foss.yml) for fdroiddata and English Fastlane metadata. The recipe pins the v1.01 revision, including the icon and six phone screenshots. The screenshots show the app’s journal interface with fictional sample entries. F-Droid reviews and signs its own builds. A GitHub-signed APK and an F-Droid-signed APK may require a backup, uninstall and restore to switch between them.
+The repository contains the Gradle project, a pinned wrapper, a [build recipe](fdroid/io.github.parvgotnerfed_dev.keepsake.foss.yml) for fdroiddata and English Fastlane metadata. The recipe pins the tested source revision, including the icon and six phone screenshots. The screenshots show the app’s journal interface with fictional sample entries. F-Droid reviews and signs its own builds. A GitHub-signed APK and an F-Droid-signed APK may require a backup, uninstall and restore to switch between them.
 
 ## Project information
 

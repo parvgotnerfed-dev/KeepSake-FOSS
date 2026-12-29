@@ -5,13 +5,20 @@ android {
     compileSdk 36
     buildToolsVersion '36.0.0'
     dependenciesInfo { includeInApk = false; includeInBundle = false }
+    // The default project, including F-Droid, has no network or installer implementation.
+    def githubApk = providers.gradleProperty('githubApk').isPresent()
+    buildFeatures { buildConfig true }
+    sourceSets {
+        main.java.srcDir(githubApk ? 'src/github/java' : 'src/offline/java')
+        if (githubApk) release.manifest.srcFile 'src/github/AndroidManifest.xml'
+    }
     defaultConfig {
 
         applicationId 'io.github.parvgotnerfed_dev.keepsake.foss'
         minSdk 26
         targetSdk 36
-        versionCode 3
-        versionName '2'
+        versionCode 4
+        versionName '3'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

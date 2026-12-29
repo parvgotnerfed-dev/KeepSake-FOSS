@@ -24,6 +24,7 @@ public final class MainActivity extends ComponentActivity {
     static final int PICK=40,MIC=41,LOCAL=43;
     static final ExecutorService io=Executors.newSingleThreadExecutor();
     WebView web;
+    final Updates updater=new Updates(this);
     Journal journal;
     Media media;
     int pending;
@@ -161,16 +162,8 @@ public final class MainActivity extends ComponentActivity {
                     }
                     switch(op){
                         case "setLock":runOnUiThread(()->changeLock(id,a.optBoolean("enabled")));return;
-                        case "updates":runOnUiThread(()->{
-                            try{
-                                if(gated||away){reply(id,null,"Unlock KeepSake first.");return;}
-                                String version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
-                                Uri target=Uri.parse("https://parvgotnerfed-dev.github.io/keepsake/updates.html")
-                                    .buildUpon().fragment(version).build();
-                                startActivity(new Intent(Intent.ACTION_VIEW,target));
-                                reply(id,true,"");
-                            }catch(Exception e){reply(id,null,"Open a browser to check for updates.");}
-                        });return;
+                        case "updates":case "downloadUpdate":case "installPermission":case "installUpdate":
+                            updater.run(id,op,a.optString("latest"));return;
                         case "donate":runOnUiThread(()->{
                             try{
                                 startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/parvgotnerfed-dev/KeepSake-FOSS/blob/main/donation.md")));
