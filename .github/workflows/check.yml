@@ -1,0 +1,30 @@
+name: Android and journal tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          python3 tools/legal.py
+          git diff --exit-code
+          node tests/logic.test.js
+          for script in app/src/main/assets/*.js; do node --check "$script"; done
+      - run: |
+          python3 -m pip install playwright==1.52.0
+          CHROMIUM=$(which google-chrome) python3 tests/ui.py
+      - run: |
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions "$apk" > permissions.txt
+          cat permissions.txt
+          if grep -E 'android.permission.(INTERNET|ACCESS_NETWORK_STATE|GET_ACCOUNTS)' permissions.txt; then exit 1; fi

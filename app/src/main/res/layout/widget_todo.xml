@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:gravity="center" android:padding="6dp" android:background="@drawable/widget_todo" android:orientation="horizontal">
+    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/cover_fg_2" android:contentDescription="@null"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="To-do"
+        android:textStyle="bold" android:textColor="#314923" android:textSize="15sp" android:paddingEnd="5dp"/>
+</LinearLayout>

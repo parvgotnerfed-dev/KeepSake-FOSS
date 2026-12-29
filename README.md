@@ -1,2 +1,41 @@
-# KeepSake-FOSS
-Offline Android journal with local backups and portable exports. No account or internet permission required.
+# KeepSake
+
+An offline Android journal with rich text, photos, voice notes, daily tasks and milestones. This independent edition of [KeepSake](https://github.com/parvgotnerfed-dev/keepsake) installs alongside the original. It has no account system or network permission.
+
+**Version 1.00** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
+
+## Using KeepSake
+
+- Open **My Day**, write, then tap **Save**. Pick a mood and tags if you like. The vault is in the top bar. Find your quarterly review in **Insights**.
+- Add **My Day**, **To-do** and **Add milestone** from the Android widget picker. These shortcuts keep personal content off the home screen.
+- Turn on **Settings → Lock KeepSake** for device authentication. Android 11+ offers strong biometrics or screen credentials. Earlier versions use Android screen credentials.
+- The vault uses its own 6–16 digit PIN. Choose a long, unpredictable one. A fifth failed attempt starts a one-minute delay. Further failures double the delay up to a day. A successful unlock clears it. There is no automatic deletion. **A lost vault PIN means permanent loss of vault contents**, even from backups.
+
+## Backups and migration
+
+In the original KeepSake app, export an encrypted local .kps backup. Keep the passphrase and vault PIN. Install this app, open **Settings → Encrypted backups → Restore**, select the file and verify your entries before removing the old app. Restore replaces the destination journal. Make a separate backup of any existing entries first. Formats 1 and 2 are supported.
+
+**Download readable ZIP** exports UTF-8 text, JSON, original attachments, tasks, wallpaper and settings. Vault content is excluded by default. This ZIP is unencrypted and intended for use outside KeepSake. Use .kps to restore. App lock settings stay on the device.
+
+## Build from source
+
+Install JDK 17, Android SDK Platform 36 and Build Tools 36.0.0. Point ANDROID_HOME to the SDK, then run the following commands.
+
+```sh
+./gradlew testDebugUnitTest assembleRelease
+node tests/logic.test.js
+# Optional UI tests with Python Playwright and an installed Chromium browser
+CHROMIUM=/usr/bin/chromium python3 tests/ui.py
+```
+
+The unsigned APK is under app/build/outputs/apk/release/. There is no API key, signing credential, Google mobile service or proprietary SDK to configure. Google Maven hosts the open-source Android build plugin and AndroidX artifacts. The application has no runtime dependency on Play Services.
+
+## F-Droid
+
+The repository contains the Gradle project, a pinned wrapper, a [build recipe](fdroid/io.github.parvgotnerfed_dev.keepsake.foss.yml) for fdroiddata and English Fastlane metadata. The recipe uses the v1.00 tag. F-Droid reviews and signs its own builds. A GitHub-signed APK and an F-Droid-signed APK may require a backup, uninstall and restore to switch between them.
+
+## Project information
+
+[Privacy](PRIVACY.md) · [Support KeepSake](donation.md) · [Apache-2.0](LICENSE) · [Third-party notices](NOTICE)
+
+Edit donation.md to update the donation page. After changing notices or privacy text, run `python3 tools/legal.py` to refresh the in-app copy. Never include journal entries, backups, screenshots containing personal information or signing files in bug reports.

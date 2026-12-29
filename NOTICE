@@ -1,0 +1,13 @@
+KeepSake
+Copyright 2026 parvgotnerfed-dev and KeepSake contributors
+
+Based on KeepSake 2.1 (parvgotnerfed-dev/keepsake, revision 7d238cf).
+This edition removes account services and adds local encryption, device authentication,
+portable exports, launcher widgets and a new journal save flow.
+
+KeepSake source, original illustrations and original sound assets are licensed under
+Apache-2.0. Bundled fonts use the SIL Open Font License 1.1. Each font family's
+copyright and complete terms are in app/src/main/assets/fonts/*-OFL.txt.
+AndroidX, Kotlin, Kotlin coroutines, the Android Gradle plugin and Gradle wrapper
+are distributed by their respective authors under Apache-2.0. JUnit 4 is a
+test-only dependency under EPL-1.0 and is excluded from the application.
