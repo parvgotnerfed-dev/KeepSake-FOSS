@@ -1,0 +1,61 @@
+name: Publish KeepSake FOSS v2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-once.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.before == '5aa2841b8c1af018d453b37e2813d31940f92e3e'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 5aa2841b8c1af018d453b37e2813d31940f92e3e
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          node tests/logic.test.js
+          for script in app/src/main/assets/*.js; do node --check "$script"; done
+          bash gradlew --no-daemon :app:lintVitalRelease :app:testDebugUnitTest
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify digest, certificate and app identity before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=KeepSake-FOSS-2.apk
+          gh api "repos/$GH_REPO/git/blobs/831ccab90ec1ed27ff8af0592d8bd51b8b71317d" --jq .content | base64 -d > "$apk"
+          echo "705639bf87607bab5e0dd5ea11532d7e79af87753475e04ebe23816e7b402296  $apk" | sha256sum -c -
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$bt/apksigner" ]; then bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); fi
+          "$bt/apksigner" verify --print-certs "$apk" > cert
+          grep -i dbb90ebc2960492588156f3c7b223fc0fa6558c4b8a4a67757cff9c425b65ca1 cert
+          "$bt/aapt" dump badging "$apk" > info
+          grep -F "package: name='io.github.parvgotnerfed_dev.keepsake.foss' versionCode='3' versionName='2'" info
+          if grep -q 'android.permission.INTERNET' info; then exit 1; fi
+          cat > notes <<'NOTES'
+          - Settings now has four sections. Choose Appearances, Preferences, Sync and Backup, or About KeepSake.
+          - Titles wrap without sending you to the bottom of your entry. The clock, font and size menus use your skin.
+          - Type / at the start of a line or after a space for lists, quotes, dividers, files, headings, indentation and text alignment.
+          - Photos and files sit at the cursor. Drag their handles or tap for Move to cursor and Write below.
+          
+          Install over the GitHub v1.01 build. This edition stays offline and supports passphrase-protected backup and restore. For F-Droid installations, update through that client.
+          Update checks remain manual in About KeepSake.
+          
+          SHA-256 705639bf87607bab5e0dd5ea11532d7e79af87753475e04ebe23816e7b402296
+          NOTES
+          gh release create v2 "$apk" --target 5aa2841b8c1af018d453b37e2813d31940f92e3e --title "KeepSake FOSS v2" --notes-file notes --latest
