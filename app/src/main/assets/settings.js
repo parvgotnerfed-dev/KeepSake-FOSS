@@ -26,7 +26,7 @@ function settings(){
  <label class="line"><div class="grow"><b>My day ends at</b><p>Before this time, writing counts for the previous date. Saved days stay put.</p></div>
  <input style="width:128px" id="cut" type="time" value="${cutoff()}"></label>
  <label class="line"><div class="grow"><b>Lite / Reduce Motion</b><p>Still backgrounds and simpler transitions.</p></div><input type="checkbox" id="lite" ${pref.lite?'checked':''}></label>
- <label class="line"><div class="grow"><b>Lock KeepSake</b><p>Use biometrics or your phone’s screen lock each time you return.</p></div><input type="checkbox" id="appLock" ${lockEnabled?'checked':''}></label>
+ <label class="line"><div class="grow"><b>Lock KeepSake</b><p>Use biometrics or your phone’s screen lock each time you return. Hides tasks on home screen widgets.</p></div><input type="checkbox" id="appLock" ${lockEnabled?'checked':''}></label>
  ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}
  </section>
  <section class="card col"><h3>Encrypted backups</h3><p>Save a snapshot with a separate passphrase. You’ll also need your vault PIN to read private pages.</p>
@@ -35,8 +35,8 @@ function settings(){
  <section class="card col"><h3>Take your data with you</h3>
  <p>Get your entries as text and JSON, with original attachments, tasks and preferences.</p>
  ${btn('portable','Download readable ZIP','download','full')}</section>
- <section class="card"><h3>KeepSake · v1.00</h3>
- ${btn('donate','Click to donate','next','quiet full left')+btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Open-source licenses','book','quiet full left','licenses')}</section></div>`;
+ <section class="card"><h3>KeepSake · v1.01</h3>
+ ${btn('updates','Check for updates','download','quiet full left')+btn('donate','Click to donate','next','quiet full left')+btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Open-source licenses','book','quiet full left','licenses')}</section></div>`;
 }
 document.addEventListener('change',async e=>{
  if(e.target.id==='cut'&&e.target.value){
@@ -96,7 +96,7 @@ async function restyle(){
  const y=window.scrollY;appearance();await savePrefs();header();nav();$('main').innerHTML=studio();window.scrollTo(0,y);
 }
 Object.assign(actions,{
- unlock:()=>pinPrompt(),backup,sound,donate:()=>api('donate'),
+ unlock:()=>pinPrompt(),backup,sound,updates:()=>api('updates'),donate:()=>api('donate'),
  portable:()=>{
    modal('Download a readable ZIP',`<p>This ZIP is unencrypted. Anyone who gets it can read it. For a restorable copy, use Encrypted backups.</p>
    ${stamp.pin?'<label class="line"><input type="checkbox" id="includeVault">Include private pages in clear text</label><input id="exportPin" hidden type="password" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="Vault PIN">':''}

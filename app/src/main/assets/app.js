@@ -60,7 +60,7 @@ function appearance(){
  g.innerHTML='';
  if(!pref.lite&&[2,3,4,6,7,9,11].includes(bg))for(let j=0;j<(bg===6?5:14);j++)
    g.insertAdjacentHTML('beforeend',`<i style="left:${(j*43)%100}%;animation-duration:${(bg===9?3:19)+j%6}s;animation-delay:-${j*5}s"></i>`);
- api('color',{color:skins[i][1],dark:[3,4].includes(i)});
+ api('color',{skin:i,color:skins[i][1],dark:[3,4].includes(i)});
 }
 async function savePrefs(){stamp=await api('prefs',pref)}
 function header(){
@@ -150,11 +150,17 @@ window.goBack=()=>{
  if(route!=='home')return go('home');
  api('exit');
 };
-window.wake=async()=>{
- if(!stamp.today)return;
+window.wake=async(resumed=false)=>{
+ if(!stamp.today){if(resumed)await boot();return}
+ if(resumed)api('color',{skin:pref.skin,color:skins[pref.skin][1],dark:[3,4].includes(pref.skin)});
  const current=await api('clock'),changed=current.today!==stamp.today||current.late!==stamp.late;
  stamp=current;
  if(changed&&['home','todo'].includes(route))await go(route);
+ else if(resumed&&$('#overlay').hidden&&!privateMode){
+   if(route==='todo')await loadTasks();
+   if(route==='home'||route==='core')await feed();
+   if(route==='stats')await go('stats');
+ }
  if(playing)syncAudio();
 };
 window.sleepApp=async relock=>{

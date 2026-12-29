@@ -60,7 +60,10 @@
             android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share_paths"/>
         </provider>
-        <receiver android:name=".Shortcuts$Journal" android:exported="false" android:label="KeepSake · My Day">
+        <activity android:name=".QuickEntry" android:exported="false" android:excludeFromRecents="true"
+            android:taskAffinity="${applicationId}.quick" android:theme="@style/QuickPanel"
+            android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|uiMode"/>
+        <receiver android:name=".Shortcuts$Journal" android:exported="false" android:label="KeepSake · Write my day">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_journal"/>
         </receiver>
@@ -68,7 +71,7 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_todo"/>
         </receiver>
-        <receiver android:name=".Shortcuts$Milestone" android:exported="false" android:label="KeepSake · Add milestone">
+        <receiver android:name=".Shortcuts$Milestone" android:exported="false" android:label="KeepSake · Add a milestone">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_milestone"/>
         </receiver>

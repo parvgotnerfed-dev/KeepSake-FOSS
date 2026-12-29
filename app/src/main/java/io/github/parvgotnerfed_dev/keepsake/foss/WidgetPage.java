@@ -1,0 +1,10 @@
+package io.github.parvgotnerfed_dev.keepsake.foss;
+
+final class WidgetPage {
+    static int capacity(int heightDp){return Math.max(1,Math.min(8,(heightDp-46)/40));}
+    static int start(int total,int capacity,int offset,boolean next){
+        int first=Math.max(0,offset)/capacity*capacity;
+        if(next)first+=capacity;
+        return first>=total?0:first;
+    }
+}

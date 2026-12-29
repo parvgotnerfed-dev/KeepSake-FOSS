@@ -33,6 +33,50 @@ public final class MainActivity extends ComponentActivity {
     MediaPlayer ambient;
     String loop="";
     FrameLayout frame;
+    final DeviceAuth auth=new DeviceAuth(this);
+    volatile boolean gated;
+    boolean loaded;
+    View cover;
+    Runnable deferred;
+    void hideJournal(){
+        gated=true;
+        web.setVisibility(View.INVISIBLE);
+        if(cover!=null)frame.removeView(cover);
+        Skin skin=new Skin(this);
+        tint(String.format(Locale.ROOT,"#%06x",skin.bg&0xffffff),skin.dark);
+        cover=skin.cover(v->{
+            if(!gated||away||auth.active())return;
+            auth.prompt("Unlock KeepSake",error->{
+                if(error!=null){Toast.makeText(this,error,Toast.LENGTH_SHORT).show();return;}
+                // Legacy credential results arrive between onStart and onResume.
+                if(!away){gated=false;reveal();}
+            });
+        });
+        frame.addView(cover,new FrameLayout.LayoutParams(-1,-1));
+    }
+    void reveal(){
+        if(gated||destroyed||away||journal==null)return;
+        if(cover!=null){frame.removeView(cover);cover=null;}
+        web.setVisibility(View.VISIBLE);web.onResume();
+        if(!loaded){loaded=true;web.loadUrl("https://"+HOST+"/index.html");}
+        else {
+            js("window.wake && wake(true)");
+        }
+        if(deferred!=null){Runnable result=deferred;deferred=null;result.run();}
+    }
+    void changeLock(int id,boolean enable){
+        if(gated||away||auth.active()||pending!=0){reply(id,null,"Try again when the app is open.");return;}
+        auth.prompt("Confirm app lock change",error->{
+            if(error==null){
+                if(!Skin.settings(this).edit().putBoolean("lock",enable).commit())error="Unable to save app lock.";
+                Shortcuts.refresh(this);
+                if(!away){gated=false;reveal();}
+                else if(DeviceAuth.enabled(this))hideJournal();
+            }
+            reply(id,DeviceAuth.enabled(this),error);
+        });
+    }
+
 
     @Override protected void onCreate(Bundle saved){
         super.onCreate(saved);
@@ -43,16 +87,13 @@ public final class MainActivity extends ComponentActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
         frame=new FrameLayout(this);web=new WebView(this);frame.addView(web);setContentView(frame);
-        unlockButton=new Button(this);unlockButton.setText("Unlock KeepSake");
-        unlockButton.setOnClickListener(v->prompt());
-        frame.addView(unlockButton,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
-        hideJournal();queueWidget(getIntent());
         ViewCompat.setOnApplyWindowInsetsListener(frame,(v,insets)->{
             androidx.core.graphics.Insets b=insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     |WindowInsetsCompat.Type.displayCutout()|WindowInsetsCompat.Type.ime());
             v.setPadding(b.left,b.top,b.right,b.bottom);return WindowInsetsCompat.CONSUMED;
         });
         web.setBackgroundColor(Color.TRANSPARENT);tint("#fff7ef",false);
+        if(DeviceAuth.enabled(this))hideJournal();
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true);s.setAllowContentAccess(false);s.setAllowFileAccess(false);
         s.setBlockNetworkLoads(true);
@@ -83,7 +124,14 @@ public final class MainActivity extends ComponentActivity {
         io.execute(()->{
             try{
                 journal=new Journal(this);media=new Media(this,journal);
-                runOnUiThread(()->{if(!gated||!lockEnabled())reveal();});
+                // v1.00 stored the skin only inside journal preferences.
+                int skin=journal.prefs().optInt("skin");
+                Skin.settings(this).edit().putInt("skin",skin).apply();
+                Shortcuts.refresh(this);
+                runOnUiThread(()->{
+                    if(destroyed)return;
+                    if(gated)hideJournal();else reveal();
+                });
             }catch(Exception e){runOnUiThread(()->Toast.makeText(this,"Unable to open journal storage.",Toast.LENGTH_LONG).show());}
         });
     }
@@ -108,29 +156,36 @@ public final class MainActivity extends ComponentActivity {
                 try{
                     JSONObject a=new JSONObject(json);boolean hidden=a.optBoolean("hidden");
                     Object result=true;
-                    if(gated&&!op.equals("lock")&&!op.equals("clear")&&!op.equals("stop")){
+                    if(gated&&!Arrays.asList("stop","lock","clear","clock","cancelRec").contains(op)){
                         reply(id,null,"Unlock KeepSake first.");return;
                     }
                     switch(op){
-                        case "ready":runOnUiThread(()->{ready=true;sendWidget();});break;
-                        case "setLock":
-                            runOnUiThread(()->{
-                                if(gated||authenticating||away){reply(id,null,"Unlock KeepSake first.");return;}
-                                changeLock=id;nextLock=a.optBoolean("enabled");prompt();
-                            });return;
+                        case "setLock":runOnUiThread(()->changeLock(id,a.optBoolean("enabled")));return;
+                        case "updates":runOnUiThread(()->{
+                            try{
+                                if(gated||away){reply(id,null,"Unlock KeepSake first.");return;}
+                                String version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+                                Uri target=Uri.parse("https://parvgotnerfed-dev.github.io/keepsake/updates.html")
+                                    .buildUpon().fragment(version).build();
+                                startActivity(new Intent(Intent.ACTION_VIEW,target));
+                                reply(id,true,"");
+                            }catch(Exception e){reply(id,null,"Open a browser to check for updates.");}
+                        });return;
                         case "donate":runOnUiThread(()->{
                             try{
                                 startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/parvgotnerfed-dev/KeepSake-FOSS/blob/main/donation.md")));
                                 reply(id,true,"");
                             }catch(Exception e){reply(id,null,"No browser available.");}
                         });return;
-                        case "boot": result=journal.clock().put("prefs",journal.prefs()).put("launcher",icons.current()).put("locked",lockEnabled());break;
+                        case "boot": result=journal.clock().put("prefs",journal.prefs()).put("launcher",icons.current()).put("locked",DeviceAuth.enabled(MainActivity.this));break;
                         case "icon": result=icons.select(a.getInt("index"));break;
                         case "tasks": result=journal.tasks.change(a);break;
                         case "completion": result=journal.tasks.completion(a.getString("month"));break;
                         case "clock": result=journal.clock();break;
                         case "prefs": journal.set("prefs",a.toString());result=journal.clock();break;
-                        case "color": runOnUiThread(()->tint(a.optString("color"),a.optBoolean("dark")));break;
+                        case "color":
+                            Skin.settings(MainActivity.this).edit().putInt("skin",a.optInt("skin")).apply();
+                            runOnUiThread(()->{if(!gated)tint(a.optString("color"),a.optBoolean("dark"));});break;
                         case "list": result=journal.list(a);break;
                         case "open": result=journal.open(a.getString("id"),hidden);break;
                         case "mood": result=journal.mood(a);break;
@@ -140,7 +195,7 @@ public final class MainActivity extends ComponentActivity {
                         case "removePin": journal.removeEmptyPin(a.optString("pin"));break;
                         case "delete": journal.delete(a.getString("id"),hidden);break;
                         case "unlock": journal.unlock(a.getString("pin"));
-                            if(away){journal.lock();throw new IOException("Unlock inside the app.");}break;
+                            if(away||gated){journal.lock();throw new IOException("Unlock inside the app.");}break;
                         case "lock": media.stop();journal.lock();break;
                         case "clear": journal.grants.clear();media.stop();break;
                         case "view":
@@ -163,6 +218,8 @@ public final class MainActivity extends ComponentActivity {
                         case "exit":runOnUiThread(()->moveTaskToBack(true));break;
                         default:throw new IOException("Unavailable action.");
                     }
+                    if(op.equals("prefs")||(op.equals("tasks")&&!a.optString("op","list").equals("list")))
+                        Shortcuts.refresh(MainActivity.this);
                     reply(id,result,"");
                 }catch(Exception e){fail(id,e);}
             });
@@ -232,7 +289,7 @@ public final class MainActivity extends ComponentActivity {
     }
     @Override protected void onActivityResult(int code,int status,Intent data){
         super.onActivityResult(code,status,data);
-        if(code==CONFIRM){authResult(status==RESULT_OK,"Authentication cancelled.");return;}
+        if(auth.handle(code,status))return;
         if(gated){deferred=()->documentResult(code,status,data);return;}
         documentResult(code,status,data);
     }
@@ -266,7 +323,7 @@ public final class MainActivity extends ComponentActivity {
                 Archive archive=new Archive(journal,media.temp);f=media.tmp(".kps");
                 if(restore){
                     try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(f)){Archive.copy(in,out);}
-                    archive.restore(f,pass);
+                    archive.restore(f,pass);Shortcuts.refresh(this);
                 }else{
                     archive.backup(f,pass);
                     try(InputStream in=new FileInputStream(f);OutputStream out=getContentResolver().openOutputStream(uri,"wt")){Archive.copy(in,out);}
@@ -276,91 +333,10 @@ public final class MainActivity extends ComponentActivity {
             finally{Arrays.fill(pass,'\0');if(f!=null)f.delete();}
         });
     }
-    static final int CONFIRM=54;
-    boolean loaded,ready,authenticating;
-    volatile boolean gated=true;
-    int changeLock;
-    boolean nextLock;
-    Button unlockButton;
-    String destination;
-    Runnable deferred;
-    CancellationSignal signal;
-
-    boolean lockEnabled(){return getSharedPreferences("security",0).getBoolean("lock",false);}
-    void queueWidget(Intent intent){
-        String target=intent.getStringExtra("widget");
-        if("journal".equals(target)||"todo".equals(target)||"milestone".equals(target))destination=target;
-        intent.removeExtra("widget");
-    }
-    @Override protected void onNewIntent(Intent intent){
-        super.onNewIntent(intent);queueWidget(intent);sendWidget();
-    }
-    void sendWidget(){
-        if(!ready||gated||away||destination==null)return;
-        js("widgetOpen("+JSONObject.quote(destination)+")");destination=null;
-    }
-    void reveal(){
-        if(destroyed||away||journal==null)return;
-        gated=false;
-        unlockButton.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);web.onResume();
-        if(!loaded){loaded=true;web.loadUrl("https://"+HOST+"/index.html");}
-        else js("window.wake && wake()");
-        if(deferred!=null){Runnable job=deferred;deferred=null;job.run();}
-        sendWidget();
-    }
-    void prompt(){
-        if(destroyed||away||authenticating)return;
-        android.app.KeyguardManager kg=getSystemService(android.app.KeyguardManager.class);
-        authenticating=true;
-        if(!kg.isDeviceSecure()){authResult(false,"Set a phone screen lock first.");return;}
-        try{
-            if(Build.VERSION.SDK_INT>=30)biometric();
-            else startActivityForResult(kg.createConfirmDeviceCredentialIntent("Unlock KeepSake","Use your screen lock"),CONFIRM);
-        }catch(Exception e){authResult(false,"Device authentication is unavailable.");}
-    }
-    @androidx.annotation.RequiresApi(30)
-    void biometric(){
-        signal=new CancellationSignal();
-        new android.hardware.biometrics.BiometricPrompt.Builder(this)
-            .setTitle(changeLock!=0?"Confirm app lock change":"Unlock KeepSake")
-            .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG |
-                    android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
-            .build().authenticate(signal,getMainExecutor(),new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback(){
-                @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult r){
-                    authResult(true,"");
-                }
-                @Override public void onAuthenticationError(int error,CharSequence reason){authResult(false,reason.toString());}
-            });
-    }
-    void authResult(boolean ok,String reason){
-        if(destroyed||!authenticating)return;
-        authenticating=false;signal=null;
-        if(changeLock!=0){
-            int id=changeLock;changeLock=0;
-            if(ok&&!getSharedPreferences("security",0).edit().putBoolean("lock",nextLock).commit()){
-                ok=false;reason="Could not save this setting.";
-            }
-            reply(id,lockEnabled(),ok?"":reason);
-        }
-        if(ok||!lockEnabled()){
-            gated=false;
-            if(!away)reveal();
-        }else if(gated){
-            if(!away)Toast.makeText(this,reason,Toast.LENGTH_SHORT).show();
-        }
-    }
-    void hideJournal(){
-        gated=true;web.setVisibility(View.INVISIBLE);unlockButton.setVisibility(View.VISIBLE);
-    }
-    @Override protected void onStart(){super.onStart();away=false;}
-    @Override protected void onResume(){
-        super.onResume();
-        if(authenticating)return;
-        if(gated&&lockEnabled())prompt();else reveal();
-    }
+    @Override protected void onStart(){super.onStart();away=false;if(!auth.active())reveal();}
     @Override protected void onStop(){
         away=true;boolean relock=pending==0;
-        if(lockEnabled())hideJournal();
+        if(DeviceAuth.enabled(MainActivity.this))hideJournal();
         js("window.sleepApp && sleepApp("+relock+")");web.onPause();
         io.execute(()->{
             if(ambient!=null&&ambient.isPlaying())ambient.pause();
@@ -370,7 +346,7 @@ public final class MainActivity extends ComponentActivity {
         super.onStop();
     }
     @Override protected void onDestroy(){
-        destroyed=true;if(signal!=null)signal.cancel();web.removeJavascriptInterface("Keep");web.destroy();
+        destroyed=true;auth.close();web.removeJavascriptInterface("Keep");web.destroy();
         io.execute(()->{if(ambient!=null)ambient.release();if(journal!=null)journal.close();});
         super.onDestroy();
     }

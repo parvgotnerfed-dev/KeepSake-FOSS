@@ -2,12 +2,13 @@
 
 An offline Android journal with rich text, photos, voice notes, daily tasks and milestones. This independent edition of [KeepSake](https://github.com/parvgotnerfed-dev/keepsake) installs alongside the original. It has no account system or network permission.
 
-**Version 1.00** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
+**Version 1.01** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
 
 ## Using KeepSake
 
 - Open **My Day**, write, then tap **Save**. Pick a mood and tags if you like. The vault is in the top bar. Find your quarterly review in **Insights**.
-- Add **My Day**, **To-do** and **Add milestone** from the Android widget picker. These shortcuts keep personal content off the home screen.
+- Add **My Day**, **To-do** and **Add milestone** from the Android widget picker. Tap a task to complete or reopen it. Use + to add tasks. Writing panels save separate ordinary pages. With app lock on, the list stays hidden until you authenticate in the panel.
+- **Settings → Check for updates** opens a browser to compare your installed version with the latest GitHub release. If you installed through F-Droid, use that client for upgrades.
 - Turn on **Settings → Lock KeepSake** for device authentication. Android 11+ offers strong biometrics or screen credentials. Earlier versions use Android screen credentials.
 - The vault uses its own 6–16 digit PIN. Choose a long, unpredictable one. A fifth failed attempt starts a one-minute delay. Further failures double the delay up to a day. A successful unlock clears it. There is no automatic deletion. **A lost vault PIN means permanent loss of vault contents**, even from backups.
 

@@ -9,6 +9,7 @@ window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  const a=JSON.parse(raw);
  let r=true;
  if(op==='setLock')r=a.enabled;
+ if(op==='updates')window.updateRequested=true;
  if(op==='boot')r={...clock,prefs:testSettings};
  if(op==='mood'){
    const item=store.find(x=>!x.hidden&&!x.milestone&&x.day===a.day);
@@ -174,6 +175,7 @@ with sync_playwright() as pw:
     act('slide',1);snap('wrapped');act('dismiss');act('go','stats');check();snap('stats')
     act('go','settings');check()
     assert not pg.locator('main [data-act=unlock],main [data-act=wrapped]').count()
+    act('updates');assert pg.evaluate('window.updateRequested')
     pg.check('#appLock');pg.wait_for_function("lockEnabled")
     pg.uncheck('#appLock');pg.wait_for_function("!lockEnabled")
     act('portable');assert 'unencrypted' in pg.locator('.sheet').inner_text()
