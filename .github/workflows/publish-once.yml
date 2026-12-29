@@ -1,0 +1,60 @@
+name: Publish KeepSake FOSS 1.01
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-once.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.before == '9331c5295f4b3e8e0809bd753c3e5495838f1e7f'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 9331c5295f4b3e8e0809bd753c3e5495838f1e7f
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          node tests/logic.test.js
+          bash gradlew --no-daemon :app:lintVitalRelease :app:testDebugUnitTest
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify digest, certificate and app identity before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=KeepSake-v1.01.apk
+          gh api "repos/$GH_REPO/git/blobs/9baa4aa4cae796d684ca32d50026f03162f2f4c2" --jq .content | base64 -d > "$apk"
+          echo "455e6a3a5ffd38f92a60cd9a5de1038b9c02f224bfe8cf07fa48ce5865bc78d2  $apk" | sha256sum -c -
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$bt/apksigner" ]; then bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); fi
+          "$bt/apksigner" verify --print-certs "$apk" > cert
+          grep -i dbb90ebc2960492588156f3c7b223fc0fa6558c4b8a4a67757cff9c425b65ca1 cert
+          "$bt/aapt" dump badging "$apk" > info
+          grep -F "package: name='io.github.parvgotnerfed_dev.keepsake.foss' versionCode='2' versionName='1.01'" info
+          if grep -q 'android.permission.INTERNET' info; then exit 1; fi
+          cat > notes <<'NOTES'
+          - Complete or reopen tasks directly from the home screen. Tap + to add one, or use the writing panels to save a new journal entry or milestone.
+          - The unlock screen follows your skin. App lock hides tasks until you authenticate in the panel.
+          - Settings → Check for updates opens a browser only when tapped. The app still has no internet permission.
+
+          Install over the GitHub 1.00 build. If you installed through F-Droid, use that client for updates.
+
+          There are no automatic update checks, downloads or mandatory updates.
+
+          SHA-256 455e6a3a5ffd38f92a60cd9a5de1038b9c02f224bfe8cf07fa48ce5865bc78d2
+          NOTES
+          gh release create v1.01 "$apk" --target 9331c5295f4b3e8e0809bd753c3e5495838f1e7f --title "KeepSake FOSS 1.01" --notes-file notes --latest
