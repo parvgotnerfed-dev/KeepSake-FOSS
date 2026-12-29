@@ -11,3 +11,26 @@ local.properties
 *.log
 __pycache__/
 *.p12
+
+# Local signing material, credentials and account settings
+*.pfx
+*.key
+*.pem
+*.jceks
+keystore.properties
+key.properties
+signing.properties
+*-signing-password.txt
+.env
+.env.*
+google-services.json
+client_secret*.json
+credentials.json
+service-account*.json
+*.apk.idsig
+
+# Local journal databases, backups and portable exports
+*.db
+*.db-*
+*.sqlite*
+KeepSake*.zip
