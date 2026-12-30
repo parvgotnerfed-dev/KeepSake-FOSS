@@ -55,7 +55,14 @@ Builds:
     gradle:
       - yes
 
+  - versionName: '3.2.1'
+    versionCode: 7
+    commit: 57a9a2432e251b6b168dd84db104e45f93a57288
+    subdir: app
+    gradle:
+      - yes
+
 AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags
-CurrentVersion: '3.2'
-CurrentVersionCode: 6
+CurrentVersion: '3.2.1'
+CurrentVersionCode: 7
