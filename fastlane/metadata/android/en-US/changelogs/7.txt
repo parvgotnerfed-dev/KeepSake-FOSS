@@ -1,0 +1,1 @@
+Tasks now appear in bold without individual backgrounds. Use + to add milestones without a duplicate button.
