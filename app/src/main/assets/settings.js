@@ -52,7 +52,7 @@ function settings(){
  <label class="line"><div class="grow"><b>Lock KeepSake</b><p>Use biometrics or your screen lock on return. Hide tasks on widgets.</p></div><input type="checkbox" id="appLock" ${lockEnabled?'checked':''}></label>
  ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}`;
  if(section==='sync')list=settingRows(['encrypted']);
- if(section==='about')list=`<small>KeepSake FOSS v3.1</small>
+ if(section==='about')list=`<small>KeepSake FOSS v3.2</small>
  ${btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')}
  ${btn('legal','Open-source licenses','book','quiet full left','licenses')}`;
  return top+`<section class="card settings-list">${list}</section>`;

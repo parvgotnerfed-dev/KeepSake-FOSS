@@ -2,7 +2,7 @@
 
 An offline Android journal with rich text, photos, voice notes, daily tasks and milestones. This independent edition of [KeepSake](https://github.com/parvgotnerfed-dev/keepsake) installs alongside the original. It has no account system. The default F-Droid build has no internet or installation permission. The GitHub build uses these permissions only for manual app updates.
 
-**[Version 3.1](https://github.com/parvgotnerfed-dev/KeepSake-FOSS/releases/tag/v3.1)** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
+**[Version 3.2](https://github.com/parvgotnerfed-dev/KeepSake-FOSS/releases/tag/v3.2)** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
 
 [Terms of service](TERMS_OF_SERVICE.md) · [Privacy policy](PRIVACY.md)
 
@@ -17,7 +17,7 @@ An offline Android journal with rich text, photos, voice notes, daily tasks and 
 - Open **Settings → Appearances** for UI skins, backgrounds, app icons and reduced motion. **Preferences** includes the 24-hour day boundary, app lock and removal of an empty vault’s PIN. **Sync and Backup → Encrypted sync** lets you export and restore a passphrase-protected snapshot manually. **About KeepSake** contains the privacy policy, terms of service and licenses. Donations and update checks are on the main Settings page.
 
 - Open **My Day**, write, then tap **Save**. Pick a mood and tags if you like. The vault is in the top bar. Find your quarterly review in **Insights**.
-- Add **My Day**, **To-do** and **Add milestone** from **Settings → Add homescreen widgets** or the Android widget picker. Tap a task to complete or reopen it. Use + to add tasks. Writing panels save separate ordinary pages. With app lock on, the list stays hidden until you authenticate in the panel.
+- Add **My Day**, **To-do** and **Add milestone** from **Settings → Add homescreen widgets** or the Android widget picker. Tap **+** to add an item. Tap a task to toggle it or a milestone to edit or delete it. The gear adjusts each widget’s background from 0% to 100%. Text keeps a contrasting background. Both lists follow your journal day and are hidden by app lock. Vault entries stay private. For formatted notes and attachments, use the full editor. If your existing Milestones widget has room only for a count, tap it for the list or resize it to two rows.
 - **Settings → Check for updates** in the GitHub APK checks for a newer release when tapped. Choose Download update to fetch and verify the APK. Allow installs from KeepSake in Android settings if prompted, return to KeepSake, tap Install update and confirm with Android. You can decline at any time. F-Droid builds use the F-Droid client instead.
 - Turn on **Settings → Preferences → Lock KeepSake** for device authentication. Android 11+ offers strong biometrics or screen credentials. Earlier versions use Android screen credentials.
 - The vault uses its own 6–16 digit PIN. Choose a long, unpredictable one. A fifth failed attempt starts a one-minute delay. Further failures double the delay up to a day. A successful unlock clears it. There is no automatic deletion. **A lost vault PIN means permanent loss of vault contents**, even from backups.

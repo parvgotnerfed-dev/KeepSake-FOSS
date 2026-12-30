@@ -218,7 +218,7 @@ public final class MainActivity extends ComponentActivity {
                         case "exit":runOnUiThread(()->moveTaskToBack(true));break;
                         default:throw new IOException("Unavailable action.");
                     }
-                    if(op.equals("prefs")||(op.equals("tasks")&&!a.optString("op","list").equals("list")))
+                    if(op.equals("save")||op.equals("delete")||op.equals("prefs")||(op.equals("tasks")&&!a.optString("op","list").equals("list")))
                         Shortcuts.refresh(MainActivity.this);
                     reply(id,result,"");
                 }catch(Exception e){fail(id,e);}
