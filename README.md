@@ -2,17 +2,22 @@
 
 An offline Android journal with rich text, photos, voice notes, daily tasks and milestones. This independent edition of [KeepSake](https://github.com/parvgotnerfed-dev/keepsake) installs alongside the original. It has no account system. The default F-Droid build has no internet or installation permission. The GitHub build uses these permissions only for manual app updates.
 
-**[Version 3](https://github.com/parvgotnerfed-dev/KeepSake-FOSS/releases/tag/v3)** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
+**[Version 3.1](https://github.com/parvgotnerfed-dev/KeepSake-FOSS/releases/tag/v3.1)** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
+
+[Terms of service](TERMS_OF_SERVICE.md) · [Privacy policy](PRIVACY.md)
 
 ## Using KeepSake
 
+- **Preferences → Always keep music on** lets you choose a track that repeats while KeepSake is open. Pause or choose Silent to turn this off. Tap **My day ends at** to use the 24-hour dial or type a time.
+- In **Appearances → App icons**, Calculator, Weather and Files change your launcher label and icon. They leave Android settings and widgets identifiable. Use app lock for privacy.
+- In **Aa**, select **Ink** or **Highlight**, drag around the wheel, adjust brightness and tap **Apply**.
 - Tap **Recent memories** or its arrow to fold or expand your entries. Insights shows the active streak beside the month. Tap **Preview my Wrapped** for this quarter.
 - Type `/` on a new line or after a space to open writing commands. Choose lists, a block quote, a divider, headings, indentation, alignment or files. Keep typing to leave a literal slash. **Aa** opens the font and size menus.
 - Titles wrap to three visible lines with a 240-character limit. Photos and files appear at the cursor. Drag the handle above a card, or place the cursor first, tap the handle and choose **Move to cursor**. Choose **Write below** to resume writing under a card. Older attachments start below the original text.
-- Open **Settings → Appearances** for UI skins, backgrounds, app icons and reduced motion. **Preferences** includes the 24-hour day boundary, app lock and removal of an empty vault’s PIN. **Sync and Backup → Encrypted sync** lets you export and restore a passphrase-protected snapshot manually. **About KeepSake** lists licenses. Privacy information is under Preferences. Donations and update checks are on the main Settings page.
+- Open **Settings → Appearances** for UI skins, backgrounds, app icons and reduced motion. **Preferences** includes the 24-hour day boundary, app lock and removal of an empty vault’s PIN. **Sync and Backup → Encrypted sync** lets you export and restore a passphrase-protected snapshot manually. **About KeepSake** contains the privacy policy, terms of service and licenses. Donations and update checks are on the main Settings page.
 
 - Open **My Day**, write, then tap **Save**. Pick a mood and tags if you like. The vault is in the top bar. Find your quarterly review in **Insights**.
-- Add **My Day**, **To-do** and **Add milestone** from the Android widget picker. Tap a task to complete or reopen it. Use + to add tasks. Writing panels save separate ordinary pages. With app lock on, the list stays hidden until you authenticate in the panel.
+- Add **My Day**, **To-do** and **Add milestone** from **Settings → Add homescreen widgets** or the Android widget picker. Tap a task to complete or reopen it. Use + to add tasks. Writing panels save separate ordinary pages. With app lock on, the list stays hidden until you authenticate in the panel.
 - **Settings → Check for updates** in the GitHub APK checks for a newer release when tapped. Choose Download update to fetch and verify the APK. Allow installs from KeepSake in Android settings if prompted, return to KeepSake, tap Install update and confirm with Android. You can decline at any time. F-Droid builds use the F-Droid client instead.
 - Turn on **Settings → Preferences → Lock KeepSake** for device authentication. Android 11+ offers strong biometrics or screen credentials. Earlier versions use Android screen credentials.
 - The vault uses its own 6–16 digit PIN. Choose a long, unpredictable one. A fifth failed attempt starts a one-minute delay. Further failures double the delay up to a day. A successful unlock clears it. There is no automatic deletion. **A lost vault PIN means permanent loss of vault contents**, even from backups.

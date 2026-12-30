@@ -171,6 +171,13 @@ public final class MainActivity extends ComponentActivity {
                             }catch(Exception e){reply(id,null,"No browser available.");}
                         });return;
                         case "boot": result=journal.clock().put("prefs",journal.prefs()).put("launcher",icons.current()).put("locked",DeviceAuth.enabled(MainActivity.this));break;
+                        case "pinWidget":runOnUiThread(()->pinWidget(id,a.optString("type")));return;
+                        case "widgetHome":runOnUiThread(()->{
+                            try{
+                                startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME));
+                                reply(id,true,null);
+                            }catch(Exception e){fail(id,e);}
+                        });return;
                         case "icon": result=icons.select(a.getInt("index"));break;
                         case "tasks": result=journal.tasks.change(a);break;
                         case "completion": result=journal.tasks.completion(a.getString("month"));break;
@@ -218,6 +225,21 @@ public final class MainActivity extends ComponentActivity {
             });
         }
     }
+    private void pinWidget(int id,String type){
+        Class<?> provider;
+        switch(type){
+            case "todo":provider=Shortcuts.Todo.class;break;
+            case "milestone":provider=Shortcuts.Milestone.class;break;
+            case "journal":provider=Shortcuts.Journal.class;break;
+            default:reply(id,false,null);return;
+        }
+        try{
+            android.appwidget.AppWidgetManager manager=android.appwidget.AppWidgetManager.getInstance(this);
+            boolean requested=manager!=null&&manager.isRequestPinAppWidgetSupported()&&
+                manager.requestPinAppWidget(new ComponentName(this,provider),null,null);
+            reply(id,requested,null);
+        }catch(RuntimeException e){reply(id,false,null);}
+    }
     void audio(JSONObject a)throws Exception {
         String name=a.optString("sound","silent");
         if(!name.matches("silent|rain|fire|forest|box|piano|lofi"))return;
@@ -228,7 +250,6 @@ public final class MainActivity extends ComponentActivity {
                 try(AssetFileDescriptor fd=getAssets().openFd("audio/"+name+".ogg")){
                     ambient=new MediaPlayer();ambient.setDataSource(fd.getFileDescriptor(),fd.getStartOffset(),fd.getLength());
                     boolean music=name.equals("piano")||name.equals("box")||name.equals("lofi");
-                    ambient.setLooping(!music);
                     if(music)ambient.setOnCompletionListener(p->{
                         if(!destroyed&&ambient==p)js("window.songEnded && songEnded("+JSONObject.quote(name)+")");
                     });
@@ -239,6 +260,7 @@ public final class MainActivity extends ComponentActivity {
         if(ambient!=null){
             float v=(float)Math.min(1,Math.max(0,a.optDouble("vol",.35)));
             ambient.setVolume(v,v);
+            ambient.setLooping(a.optBoolean("repeat")||loop.equals("rain")||loop.equals("fire")||loop.equals("forest"));
             if(a.optBoolean("playing")&&!away)ambient.start();else if(ambient.isPlaying())ambient.pause();
         }
     }

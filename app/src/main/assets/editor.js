@@ -58,7 +58,7 @@ function plainText(html){
  document.body.append(temp);const value=temp.innerText.trim();temp.remove();return value;
 }
 function disposeEditor(){
- closeMenu();editorId++;savedRange=null;stopMeter();stopProgress();clearHistory();endDrag();
+ closeMenu();editorId++;savedRange=null;stopMeter();endCapture();stopProgress();clearHistory();endDrag();
  recording=false;tape='';document.body.classList.remove('tools-open');
  if($('main'))$('main').removeAttribute('style');
 }
