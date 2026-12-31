@@ -1,0 +1,82 @@
+name: Publish KeepSake FOSS v3.2.2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-once.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.before == 'd68e2155d23dce1145d3396bee502ca017126435'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: d68e2155d23dce1145d3396bee502ca017126435
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          python3 tools/legal.py
+          git diff --exit-code
+          node tests/logic.test.js
+          for script in app/src/main/assets/*.js; do node --check "$script"; done
+          bash gradlew --no-daemon :app:lintVitalRelease :app:testDebugUnitTest
+  interface:
+    if: github.event.before == 'd68e2155d23dce1145d3396bee502ca017126435'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: d68e2155d23dce1145d3396bee502ca017126435
+          persist-credentials: false
+      - run: |
+          python3 -m pip install playwright==1.52.0
+          CHROMIUM=$(which google-chrome) python3 tests/ui.py
+  release:
+    needs: [verify, interface]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify digest, certificate and app identity before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=KeepSake-FOSS-3.2.2.apk
+          gh api "repos/$GH_REPO/git/blobs/f4b14f0e3812260988633d321692e215de94ed62" --jq .content | base64 -d > "$apk"
+          echo "84267381229977253d611b10037b356e8365af39158d03bd5e9d0f387fe7bd41  $apk" | sha256sum -c -
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$bt/apksigner" ]; then bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); fi
+          "$bt/apksigner" verify --print-certs "$apk" > cert
+          grep -i dbb90ebc2960492588156f3c7b223fc0fa6558c4b8a4a67757cff9c425b65ca1 cert
+          "$bt/aapt" dump badging "$apk" > info
+          grep -F "package: name='io.github.parvgotnerfed_dev.keepsake.foss' versionCode='8' versionName='3.2.2'" info
+          if grep -Eq 'android.permission.(INTERNET|ACCESS_NETWORK_STATE|REQUEST_INSTALL_PACKAGES|GET_ACCOUNTS)' info; then exit 1; fi
+          grep -q android.permission.POST_NOTIFICATIONS info
+          grep -q android.permission.SCHEDULE_EXACT_ALARM info
+          if grep -q application-debuggable info; then exit 1; fi
+          cat > notes <<'NOTES'
+          Install over the GitHub FOSS 3.2.1 APK without uninstalling.
+
+          - Tap Remind me in Preferences to expand the daily schedule, topic checkboxes, alert settings and test button.
+          - Browse Milestones in its own tab, fold the timeline and search Journal or Milestones separately.
+          - Edit tasks and priorities in the app or widget panel. Restore removed tasks and milestones from their bins.
+          - Includes the latest mood and journal tools, skins, backgrounds, screenshot setting and widget improvements.
+          - This APK runs entirely offline with no internet or installer permission. Get future GitHub releases from this page. F-Droid manages its own builds. Google sign-in, Drive sync and MCP are excluded.
+          - Screenshots and screen recording are allowed by default. Turn them off under Preferences if needed.
+
+          SHA-256 84267381229977253d611b10037b356e8365af39158d03bd5e9d0f387fe7bd41
+          NOTES
+          gh release create v3.2.2 "$apk" --target d68e2155d23dce1145d3396bee502ca017126435 --title "KeepSake FOSS v3.2.2" --notes-file notes --latest
+          gh api "repos/$GH_REPO/releases/tags/v3.2.2" > receipt
+          jq -e '.draft == false and .prerelease == false and .target_commitish == "d68e2155d23dce1145d3396bee502ca017126435" and (.assets | length) == 1 and .assets[0].name == "KeepSake-FOSS-3.2.2.apk" and .assets[0].digest == "sha256:84267381229977253d611b10037b356e8365af39158d03bd5e9d0f387fe7bd41"' receipt
+          jq -r '.html_url,.assets[0].browser_download_url,.assets[0].digest' receipt
