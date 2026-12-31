@@ -312,7 +312,7 @@ public final class QuickEntry extends Activity {
         if(busy)return;
         android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
                 .setTitle("Delete this milestone?")
-                .setMessage("Restore it with its attachments in Settings → Connect to AI (MCP) → Recovery.")
+                .setMessage("Restore it with its attachments in the Milestones bin.")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Delete",(d,w)->{deleting=true;commit(null);}).create();
         DeviceAuth.applyCapture(this,dialog.getWindow());dialog.show();

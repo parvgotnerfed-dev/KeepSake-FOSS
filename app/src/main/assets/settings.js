@@ -38,7 +38,7 @@ function settings(){
  const [name,,parent='']=sections[section];
  const top=`<div class="row studio-title">${ib('section','back','Back to '+(parent?sections[parent][0]:'Settings'),parent)}<h1>${name}</h1></div>`;
  if(['skins','icons','grounds'].includes(section))return top+gallery(section);
- if(section==='encrypted')return top+`<div class="col"><section class="card col"><p>Save a snapshot with a separate passphrase. You’ll also need your vault PIN to read private pages.</p>
+ if(section==='encrypted')return top+`<div class="col">${schedulePanel()}<section class="card col"><p>Save a snapshot with a separate passphrase. You’ll also need your vault PIN to read private pages.</p>
  <span class="cap">On this device</span><div class="row">${btn('backup','Export','download','grow','export')+btn('backup','Restore','undo','grow','restore')}</div>
  </section>
  <section class="card col"><h3>Take your data with you</h3>
@@ -54,7 +54,7 @@ function settings(){
  <label class="line"><div class="grow"><b>Allow screenshots and screen recording</b><p>Turn off to protect KeepSake screens on this device.</p></div><input type="checkbox" id="screenCapture" ${captureAllowed?'checked':''}></label>
  ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}`;
  if(section==='sync')list=settingRows(['encrypted']);
- if(section==='about')list=`<small>KeepSake FOSS v3.2.2</small>
+ if(section==='about')list=`<small>KeepSake FOSS v3.2.3</small>
  ${btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')}
  ${btn('legal','Open-source licenses','book','quiet full left','licenses')}`;
  return top+`<section class="card settings-list">${list}</section>`;
@@ -62,6 +62,7 @@ function settings(){
 actions.section=key=>{
  section=key;
  if(key==='preferences')refreshReminder();
+ if(key==='encrypted')refreshSchedule();
  $('main').innerHTML=settings();
  window.scrollTo(0,0);
 };

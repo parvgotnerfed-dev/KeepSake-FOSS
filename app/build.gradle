@@ -11,8 +11,8 @@ android {
         applicationId 'io.github.parvgotnerfed_dev.keepsake.foss'
         minSdk 26
         targetSdk 36
-        versionCode 8
-        versionName '3.2.2'
+        versionCode 9
+        versionName '3.2.3'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

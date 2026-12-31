@@ -2,11 +2,17 @@
 
 An offline Android journal with rich text, photos, voice notes, daily tasks and milestones. This independent edition of [KeepSake](https://github.com/parvgotnerfed-dev/keepsake) installs alongside the original. It has no account system. Both GitHub and F-Droid builds have no internet or installation permission. For updates, use the same distributor you installed from.
 
-**[Version 3.2.2](https://github.com/parvgotnerfed-dev/KeepSake-FOSS/releases/tag/v3.2.2)** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
+**[Version 3.2.3](https://github.com/parvgotnerfed-dev/KeepSake-FOSS/releases/tag/v3.2.3)** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
 
 [Terms of service](TERMS_OF_SERVICE.md) · [Privacy policy](PRIVACY.md)
 
-## New in 3.2.2
+## New in 3.2.3
+
+- **On this day** appears beside Recent memories only when earlier years have matching journal entries or milestones. It follows your journal day and excludes the vault.
+- In **Settings → Sync and Backup → Encrypted backups**, set up daily or weekly local backups. Choose a folder and keep your passphrase safe. The first copy runs immediately. Android schedules later copies and may delay them. Use **Restore** with the saved .kps file and passphrase.
+- After deleting a journal page, tap **Undo** within eight seconds to recover the saved page and its attachments. Locking the vault ends Undo for private pages. Milestones keep their existing recovery options.
+
+## Also in 3.2.2
 
 - Tap **Remind me** in **Settings → Preferences → Daily check-in** to show or hide the time, topics, test button and Android alert settings. Check-ins rearm when you reopen KeepSake. A delayed check-in can still arrive during the same journal day. Completed topics are skipped and tests do not use up the daily reminder.
 - Journal and Milestones have separate searches. Tap **Your timeline** to collapse it. Choose **Cyberpunk**, **Neon skyline** or **Midnight ink** under Appearances.
