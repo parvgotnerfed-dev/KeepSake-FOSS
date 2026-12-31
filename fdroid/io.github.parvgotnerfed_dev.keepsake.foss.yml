@@ -69,7 +69,14 @@ Builds:
     gradle:
       - yes
 
+  - versionName: '3.2.3'
+    versionCode: 9
+    commit: c3d36397b4563adaf388caa12e7ed781b721f877
+    subdir: app
+    gradle:
+      - yes
+
 AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags
-CurrentVersion: '3.2.2'
-CurrentVersionCode: 8
+CurrentVersion: '3.2.3'
+CurrentVersionCode: 9
