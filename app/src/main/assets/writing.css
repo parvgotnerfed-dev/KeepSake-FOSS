@@ -88,6 +88,14 @@ body.editor{overflow:hidden;overscroll-behavior:none}
 @media(max-height:350px){.editor.tools-open .floating{display:none}#formatPanel{max-height:calc(100vh - 83px)}}
 
 
+/* Matching folios for ordinary entries and milestones. */
+.folio{display:flex;align-items:center;gap:8px;margin:17px 0 2px;color:var(--sheet-text,var(--accent));font:600 13px/1.4 var(--font)}
+.folio i{flex:1;height:1px;background:currentColor;opacity:.26}
+.folio time{font-weight:500;font-size:12px}
+#writing:empty:before{content:attr(data-prompt);color:inherit;opacity:.5;pointer-events:none;font-style:italic}
+#shell .milestone{margin-top:14px}
+#overlay .save-options .feeling{margin:0}
+
 .editor #shell #pageTitle{resize:none;flex:none;white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;max-height:3.72em;scrollbar-width:thin}
 #writing h1{font:400 1.8em/1.25 var(--head);margin:.25em 0}
 #writing ul,#writing ol{margin:4px 0;padding-inline-start:1.6em}
@@ -132,3 +140,4 @@ body.editor{overflow:hidden;overscroll-behavior:none}
 #brightness::-webkit-slider-thumb{-webkit-appearance:none;width:23px;height:23px;background:white;border:1px solid #0005;border-radius:50%;box-shadow:0 1px 4px #0004}
 #hex{font:14px Mono}
 @media(max-width:360px){#formatPanel .inline-tools{gap:5px}.inline-tools .circle{width:34px}}
+.journal-rule{height:1px;flex:none;background:currentColor;opacity:.22;margin:0 0 15px}

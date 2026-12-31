@@ -1,0 +1,1 @@
+Daily check-ins with collapsible options and a test notification. Separate Journal and Milestones searches, a folding timeline, mood editing, task priorities, bins, widget improvements, new backgrounds and a screenshot preference. Both APKs work without internet permissions.

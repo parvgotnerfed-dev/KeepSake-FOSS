@@ -1,10 +1,17 @@
 # KeepSake
 
-An offline Android journal with rich text, photos, voice notes, daily tasks and milestones. This independent edition of [KeepSake](https://github.com/parvgotnerfed-dev/keepsake) installs alongside the original. It has no account system. The default F-Droid build has no internet or installation permission. The GitHub build uses these permissions only for manual app updates.
+An offline Android journal with rich text, photos, voice notes, daily tasks and milestones. This independent edition of [KeepSake](https://github.com/parvgotnerfed-dev/keepsake) installs alongside the original. It has no account system. Both GitHub and F-Droid builds have no internet or installation permission. For updates, use the same distributor you installed from.
 
-**[Version 3.2.1](https://github.com/parvgotnerfed-dev/KeepSake-FOSS/releases/tag/v3.2.1)** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
+**[Version 3.2.2](https://github.com/parvgotnerfed-dev/KeepSake-FOSS/releases/tag/v3.2.2)** · Android 8.0+ · `io.github.parvgotnerfed_dev.keepsake.foss`
 
 [Terms of service](TERMS_OF_SERVICE.md) · [Privacy policy](PRIVACY.md)
+
+## New in 3.2.2
+
+- Tap **Remind me** in **Settings → Preferences → Daily check-in** to show or hide the time, topics, test button and Android alert settings. Check-ins rearm when you reopen KeepSake. A delayed check-in can still arrive during the same journal day. Completed topics are skipped and tests do not use up the daily reminder.
+- Journal and Milestones have separate searches. Tap **Your timeline** to collapse it. Choose **Cyberpunk**, **Neon skyline** or **Midnight ink** under Appearances.
+- Long-press a task to edit it or set its priority, including from the widget panel. Open the bin in To-do or Milestones to restore deleted items. Deleted to-dos stay local and are excluded from backups.
+- **Preferences → Allow screenshots and screen recording** controls capture for app and quick entry windows. Capture is allowed by default.
 
 ## Using KeepSake
 
@@ -14,17 +21,16 @@ An offline Android journal with rich text, photos, voice notes, daily tasks and 
 - Tap **Recent memories** or its arrow to fold or expand your entries. Insights shows the active streak beside the month. Tap **Preview my Wrapped** for this quarter.
 - Type `/` on a new line or after a space to open writing commands. Choose lists, a block quote, a divider, headings, indentation, alignment or files. Keep typing to leave a literal slash. **Aa** opens the font and size menus.
 - Titles wrap to three visible lines with a 240-character limit. Photos and files appear at the cursor. Drag the handle above a card, or place the cursor first, tap the handle and choose **Move to cursor**. Choose **Write below** to resume writing under a card. Older attachments start below the original text.
-- Open **Settings → Appearances** for UI skins, backgrounds, app icons and reduced motion. **Preferences** includes the 24-hour day boundary, app lock and removal of an empty vault’s PIN. **Sync and Backup → Encrypted sync** lets you export and restore a passphrase-protected snapshot manually. **About KeepSake** contains the privacy policy, terms of service and licenses. Donations and update checks are on the main Settings page.
+- Open **Settings → Appearances** for UI skins, backgrounds, app icons and reduced motion. **Preferences** includes the 24-hour day boundary, app lock and removal of an empty vault’s PIN. **Sync and Backup → Encrypted backups** lets you export and restore a passphrase-protected snapshot manually. **About KeepSake** contains the privacy policy, terms of service and licenses. Donations are on the main Settings page.
 
 - Open **My Day**, write, then tap **Save**. Pick a mood and tags if you like. The vault is in the top bar. Find your quarterly review in **Insights**.
 - Add **My Day**, **To-do** and **Add milestone** from **Settings → Add homescreen widgets** or the Android widget picker. Tap **+** to add an item. Tap a task to toggle it or a milestone to edit or delete it. The gear adjusts each widget’s background from 0% to 100%. Tasks use bold text directly on the widget, with a shadow at low opacity. Both lists follow your journal day and are hidden by app lock. Vault entries stay private. For formatted notes and attachments, use the full editor. If your existing Milestones widget has room only for a count, tap it for the list or resize it to two rows.
-- **Settings → Check for updates** in the GitHub APK checks for a newer release when tapped. Choose Download update to fetch and verify the APK. Allow installs from KeepSake in Android settings if prompted, return to KeepSake, tap Install update and confirm with Android. You can decline at any time. F-Droid builds use the F-Droid client instead.
 - Turn on **Settings → Preferences → Lock KeepSake** for device authentication. Android 11+ offers strong biometrics or screen credentials. Earlier versions use Android screen credentials.
 - The vault uses its own 6–16 digit PIN. Choose a long, unpredictable one. A fifth failed attempt starts a one-minute delay. Further failures double the delay up to a day. A successful unlock clears it. There is no automatic deletion. **A lost vault PIN means permanent loss of vault contents**, even from backups.
 
 ## Backups and migration
 
-In the original KeepSake app, export an encrypted local .kps backup. Keep the passphrase and vault PIN. Install this app, open **Settings → Sync and Backup → Encrypted sync → Restore**, select the file and verify your entries before removing the old app. Restore replaces the destination journal. Make a separate backup of any existing entries first. Formats 1 and 2 are supported.
+In the original KeepSake app, export an encrypted local .kps backup. Keep the passphrase and vault PIN. Install this app, open **Settings → Sync and Backup → Encrypted backups → Restore**, select the file and verify your entries before removing the old app. Restore replaces the destination journal. Make a separate backup of any existing entries first. Formats 1 and 2 are supported.
 
 **Download readable ZIP** exports UTF-8 text, JSON, original attachments, tasks, wallpaper and settings. Vault content is excluded by default. This ZIP is unencrypted and intended for use outside KeepSake. Use .kps to restore. App lock settings stay on the device.
 
@@ -38,8 +44,6 @@ node tests/logic.test.js
 # Optional UI tests with Python Playwright and an installed Chromium browser
 CHROMIUM=/usr/bin/chromium python3 tests/ui.py
 ```
-
-For the GitHub edition only, build with `./gradlew -PgithubApk assembleRelease`. That option adds the separate updater implementation and release permissions.
 
 The unsigned APK is under app/build/outputs/apk/release/. There is no API key, signing credential, Google mobile service or proprietary SDK to configure. Google Maven hosts the open-source Android build plugin and AndroidX artifacts. The application has no runtime dependency on Play Services.
 

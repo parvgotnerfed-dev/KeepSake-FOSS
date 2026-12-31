@@ -75,8 +75,11 @@ async function edit(id,day=stamp.today,milestone=false){
  document.body.classList.add('editor');
  $('header').innerHTML=topTools();
  $('main').innerHTML=`<div class="manuscript">
+ <div class="folio">${icon(page.milestone?'flag':'pen',18)}
+ <b>${page.milestone?'Milestone':'My day'}</b><i></i><time>${fmt(page.day,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</time></div>
  <textarea rows="1" id="pageTitle" placeholder="${page.milestone?'Milestone title':'Title'}" maxlength="240" aria-label="Page title" autocomplete="off" enterkeyhint="next">${esc(page.title)}</textarea>
- <div id="writing" role="textbox" aria-label="Note" aria-multiline="true" contenteditable="true" spellcheck="true"></div>
+ ${page.milestone?'':'<div class="journal-rule"></div>'}
+ <div id="writing" data-prompt="${page.milestone?'What made this moment special?':'A thought, a feeling, a little detail…'}" role="textbox" aria-label="Note" aria-multiline="true" contenteditable="true" spellcheck="true"></div>
  </div>${floatingTools()}`;
  const body=$('#writing');
  body.innerHTML=clean(page.html);
@@ -108,7 +111,7 @@ async function edit(id,day=stamp.today,milestone=false){
    logChange('type');
  };
  $('main').scrollTop=0;window.scrollTo(0,0);
- logChange('open');body.focus({preventScroll:true});
+ logChange('open');(page.milestone&&!page.title?$('#pageTitle'):body).focus({preventScroll:true});
 }
 function collect(){
  page.title=$('#pageTitle').value.trim();
@@ -127,8 +130,8 @@ function askSave(){
  if(page.milestone&&!page.title){$('#pageTitle').focus();return say('Give your milestone a title.')}
 
  const privatePage=privateMode;
- modal(page.milestone?'Save milestone':'Save My Day',`<div class="save-options col">
- ${page.milestone?'':`<section class="feeling"><div class="spread"><h3>How did it feel?</h3><small>Optional</small></div>
+ modal(page.milestone?'Save milestone':'Save my day',`<div class="save-options col">
+ ${page.milestone?'':`<section class="feeling"><div class="spread"><h3>How was your day?</h3><small>Optional</small></div>
  <div id="dayMood">${rateBar(page.rate)}</div>
  <input id="tags" maxlength="240" aria-label="Mood tags" placeholder="Tags, separated by commas" value="${esc(page.tags.join(', '))}"></section>`}
  ${privatePage?
@@ -140,9 +143,13 @@ actions.rate=v=>{
  page.rate=+v===page.rate?0:+v;dirty=true;
  $('#dayMood').innerHTML=rateBar(page.rate);
 };
+document.addEventListener('input',e=>{
+ if(e.target.id==='tags'&&page){page.tags=readTags();dirty=true}
+});
+function readTags(){return [...new Set($('#tags').value.split(',').map(t=>t.trim()).filter(Boolean))]}
 function finishDay(secure){
  if($('#tags')){
-   page.tags=[...new Set($('#tags').value.split(',').map(t=>t.trim()).filter(Boolean))];
+   page.tags=readTags();
    page.moodChosen=true;
  }
  if(!collect())return say('Add a mood, a few words or a keepsake.');
@@ -181,7 +188,7 @@ function pinRemoval(vault){
 Object.assign(actions,{
  save:askSave,leave:leaveEditor,
  journalSave:()=>finishDay(false),secureSave:()=>finishDay(true),keepPrivate:()=>finishDay(false),
- unseal:()=>{if($('#tags'))page.tags=$('#tags').value.split(',').map(t=>t.trim()).filter(Boolean);pinRemoval(false)},removePin:()=>pinRemoval(true),
+ unseal:()=>{if($('#tags'))page.tags=readTags();pinRemoval(false)},removePin:()=>pinRemoval(true),
  verifyRemoval:async(mode,b)=>{
    const pin=$('#pin').value;
    if(!/^\d{6,16}$/.test(pin))return say('Enter the current PIN.');
@@ -222,7 +229,7 @@ Object.assign(actions,{
    paintMedia();logChange('remove');
  },
  view:id=>confirmAction('Open in another app?',privateMode?'The viewer receives a readable copy. Save changes first. Leaving KeepSake locks the vault.':'Your chosen viewer receives a readable copy of this file.','Open file',()=>api('view',{id})),
- delete:()=>confirmAction('Delete this memory?','This also removes the attached files from this device.','Delete permanently',async()=>{
+ delete:()=>confirmAction('Delete this memory?',page.milestone&&!privateMode?'You can restore this milestone from the bin in Milestones.':'This also removes the attached files from this device.',page.milestone&&!privateMode?'Move to trash':'Delete permanently',async()=>{
   if(recording)await api('cancelRec');
   await api('delete',{id:page.id,hidden:privateMode});await go(privateMode?'vault':origin);
  })

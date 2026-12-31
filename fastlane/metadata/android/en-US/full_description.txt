@@ -1,5 +1,5 @@
 Write a page about your day, add photos or voice notes, and mark important milestones. Choose a mood and tags when saving, or skip them. Track daily tasks, see monthly progress and revisit your quarter in Insights.
 
-KeepSake needs no account or internet access. Lock it with your phone’s authentication and protect private pages with a separate vault PIN. Check off tasks and write entries or milestones from your home screen. App lock hides the task list. Check for updates in your browser from Settings.
+KeepSake needs no account or internet access. Lock it with your phone’s authentication and protect private pages with a separate vault PIN. Check off tasks and write entries or milestones from your home screen. App lock hides the task list. Use your app distributor for updates.
 
 Make passphrase-protected local backups for restoring your journal, or export text, JSON and attachments in a readable ZIP. Remember your vault PIN and backup passphrase. Neither can be reset.

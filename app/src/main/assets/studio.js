@@ -2,7 +2,7 @@
 let launcher=0;
 function gallery(studioTab){
  let choices;
- if(studioTab==='skins')choices=skins.map((s,i)=>skinPreview(i)).join('');
+ if(studioTab==='skins')choices=[0,1,2,12,3,11,4,5,6,7,8,9,10,13].map(skinPreview).join('');
  if(studioTab==='icons'){
   const items=covers.map(([name,bg,angle,paths],i)=>{
    const art=`<svg aria-hidden="true" class="cover" viewBox="0 0 108 108"><rect width="108" height="108" fill="${bg}"/><g transform="rotate(${angle} 54 54)">${paths.map(([fill,d])=>`<path fill="${fill}" d="${d}"/>`).join('')}</g></svg>`;
@@ -32,7 +32,7 @@ function skinPreview(i){
  const panel=`<span aria-hidden="true" style="${colors(i)}" class="sample-screen g${pattern}" data-theme="${i}">
   <span class="sample-head">${token(5,i,15)}KeepSake<span class="grow"></span>${icon('find',10,i)}${icon('music',10,i)}</span>
   <span class="sample-date">${icon('prev',9,i)}${date}${icon('next',9,i)}</span>
-  <span class="sample-hero"><span>How was<br>your day?<em>Write My Day</em></span>${art(i)}</span>
+  <span class="sample-hero"><span>A page<br>for today<em>Write My Day</em></span>${art(i)}</span>
   <span class="sample-title">Recent memories</span>
   <span class="sample-line">${token(4,i,21)}<span></span></span>
  </span>`;

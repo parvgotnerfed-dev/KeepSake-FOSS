@@ -21,10 +21,9 @@ import java.util.concurrent.*;
 
 public final class MainActivity extends ComponentActivity {
     static final String HOST="appassets.androidplatform.net";
-    static final int PICK=40,MIC=41,LOCAL=43;
+    static final int PICK=40,MIC=41,LOCAL=43,NOTIFY=44;
     static final ExecutorService io=Executors.newSingleThreadExecutor();
     WebView web;
-    final Updates updater=new Updates(this);
     Journal journal;
     Media media;
     int pending;
@@ -79,13 +78,22 @@ public final class MainActivity extends ComponentActivity {
     }
 
 
+    void donate(int id){
+        if(away||gated){reply(id,null,"Unlock KeepSake first.");return;}
+        try{
+            startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/parvgotnerfed-dev/KeepSake-FOSS/blob/main/donation.md")));
+            Welcome.stop(this);
+            reply(id,true,null);
+        }catch(ActivityNotFoundException e){reply(id,null,"No browser available.");}
+    }
+
     @Override protected void onCreate(Bundle saved){
         super.onCreate(saved);
         getOnBackPressedDispatcher().addCallback(this,new OnBackPressedCallback(true){
             @Override public void handleOnBackPressed(){if(gated)moveTaskToBack(true);else goBack();}
         });
         icons=new LauncherIcons(this);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        DeviceAuth.applyCapture(this,getWindow());
         WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
         frame=new FrameLayout(this);web=new WebView(this);frame.addView(web);setContentView(frame);
         ViewCompat.setOnApplyWindowInsetsListener(frame,(v,insets)->{
@@ -161,16 +169,48 @@ public final class MainActivity extends ComponentActivity {
                         reply(id,null,"Unlock KeepSake first.");return;
                     }
                     switch(op){
+                        case "visit":
+                            result=new JSONObject().put("sheet",away?"":Welcome.visit(MainActivity.this,a.optBoolean("home"),java.time.LocalDate.now()));
+                            break;
+                        case "stopSupport":Welcome.stop(MainActivity.this);break;
+                        case "capture":
+                            boolean allow=a.getBoolean("allow");
+                            if(!Skin.settings(MainActivity.this).edit().putBoolean("captureAllowed",allow).commit())
+                                throw new IOException("Unable to save screen capture preference.");
+                            runOnUiThread(()->{
+                                DeviceAuth.applyCapture(MainActivity.this,getWindow());
+                                reply(id,allow,null);
+                            });return;
+                        case "reminderState":result=Reminders.state(MainActivity.this);break;
+                        case "reminderTopics":result=Reminders.selectTopics(MainActivity.this,a.getInt("topics"));break;
+                        case "testReminder":result=Reminders.test(MainActivity.this);break;
+                        case "reminderSettings":
+                            runOnUiThread(()->{
+                                if(gated||away){reply(id,null,"Open KeepSake first.");return;}
+                                try{
+                                    startActivity(Reminders.settings(MainActivity.this,a.optBoolean("timing")));
+                                    reply(id,true,null);
+                                }catch(ActivityNotFoundException|SecurityException ex){
+                                    reply(id,null,"Open KeepSake in Android settings to change this permission.");
+                                }
+                            });return;
+                        case "reminder":
+                            if(a.optBoolean("on")&&a.optBoolean("prompt")&&Reminders.needsGrant(MainActivity.this)){
+                                runOnUiThread(()->{
+                                    if(pending!=0||gated||away){reply(id,null,"Please try again.");return;}
+                                    pending=id;request=a;
+                                    try{requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTIFY);}
+                                    catch(RuntimeException ex){cancel("Check notification access in Android settings.");}
+                                });return;
+                            }
+                            result=Reminders.configure(MainActivity.this,a.optBoolean("on"),a.getInt("minute"));break;
                         case "setLock":runOnUiThread(()->changeLock(id,a.optBoolean("enabled")));return;
-                        case "updates":case "downloadUpdate":case "installPermission":case "installUpdate":
-                            updater.run(id,op,a.optString("latest"));return;
-                        case "donate":runOnUiThread(()->{
-                            try{
-                                startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/parvgotnerfed-dev/KeepSake-FOSS/blob/main/donation.md")));
-                                reply(id,true,"");
-                            }catch(Exception e){reply(id,null,"No browser available.");}
-                        });return;
-                        case "boot": result=journal.clock().put("prefs",journal.prefs()).put("launcher",icons.current()).put("locked",DeviceAuth.enabled(MainActivity.this));break;
+                        case "donate":runOnUiThread(()->donate(id));return;
+                        case "milestoneBin":result=journal.milestoneBin();break;
+                        case "restoreMilestone":journal.restoreMilestone(a.getString("id"));Shortcuts.refresh(MainActivity.this);break;
+                        case "taskBin":result=journal.tasks.bin();break;
+                        case "restoreTodo":journal.tasks.restore(a.getString("id"));Shortcuts.refresh(MainActivity.this);break;
+                        case "boot": result=journal.clock().put("captureAllowed",DeviceAuth.captureAllowed(MainActivity.this)).put("prefs",journal.prefs()).put("launcher",icons.current()).put("locked",DeviceAuth.enabled(MainActivity.this));break;
                         case "pinWidget":runOnUiThread(()->pinWidget(id,a.optString("type")));return;
                         case "widgetHome":runOnUiThread(()->{
                             try{
@@ -297,6 +337,15 @@ public final class MainActivity extends ComponentActivity {
     }
     @Override public void onRequestPermissionsResult(int code,String[] perms,int[] grants){
         super.onRequestPermissionsResult(code,perms,grants);
+        if(code==NOTIFY&&pending!=0&&request!=null){
+            int id=pending,minute=request.optInt("minute",1230);pending=0;request=null;
+            boolean granted=grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED;
+            io.execute(()->{
+                try{reply(id,Reminders.configure(this,granted,minute),null);}
+                catch(Exception ex){fail(id,ex);}
+            });
+            return;
+        }
         if(code==MIC&&pending!=0){
             if(grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED)mic();
             else cancel("Allow microphone access to record a voice note.");
@@ -348,7 +397,7 @@ public final class MainActivity extends ComponentActivity {
             finally{Arrays.fill(pass,'\0');if(f!=null)f.delete();}
         });
     }
-    @Override protected void onStart(){super.onStart();away=false;if(!auth.active())reveal();}
+    @Override protected void onStart(){super.onStart();DeviceAuth.applyCapture(this,getWindow());away=false;io.execute(()->Reminders.restoreIfNeeded(getApplicationContext()));if(!auth.active())reveal();}
     @Override protected void onStop(){
         away=true;boolean relock=pending==0;
         if(DeviceAuth.enabled(MainActivity.this))hideJournal();

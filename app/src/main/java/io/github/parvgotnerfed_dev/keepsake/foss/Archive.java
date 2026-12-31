@@ -2,6 +2,7 @@ package io.github.parvgotnerfed_dev.keepsake.foss;
 
 import android.database.Cursor;
 import org.json.JSONObject;
+import org.json.JSONArray;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -29,10 +30,10 @@ final class Archive {
                     try(InputStream in=j.storage.openWall(wall)){copy(in,zip);}
                     zip.closeEntry();
                 }
-                try(Cursor c=j.db.rawQuery("SELECT id,day,label,done FROM tasks ORDER BY rowid",null)){
+                try(Cursor c=j.db.rawQuery("SELECT id,day,label,done,priority FROM tasks ORDER BY rowid",null)){
                     while(c.moveToNext())text(zip,"tasks/"+Journal.checked(c.getString(0))+".json",j.tasks.row(c).toString(2));
                 }
-                String query="SELECT id,hidden,body FROM pages"+(includeVault?"":" WHERE hidden=0");
+                String query="SELECT id,hidden,body FROM pages WHERE core<>-2"+(includeVault?"":" AND hidden=0");
                 try(Cursor c=j.db.rawQuery(query,null)){
                     while(c.moveToNext()){
                         boolean locked=c.getInt(1)==1;
@@ -82,11 +83,16 @@ final class Archive {
             try(ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(tmp)))){
                 JSONObject meta=new JSONObject().put("version",2);
                 for(String key:new String[]{"prefs","salt","check"})meta.put(key,j.get(key));
+                JSONArray removed=new JSONArray();
+                try(Cursor c=j.db.rawQuery("SELECT id FROM pages WHERE core=-2 AND hidden=0",null)){
+                    while(c.moveToNext())removed.put(c.getString(0));
+                }
+                meta.put("removedMilestones",removed);
                 entry(zip,"settings",meta.toString().getBytes(StandardCharsets.UTF_8));
                 try(Cursor c=j.db.rawQuery("SELECT id,hidden,body FROM pages",null)){
                     while(c.moveToNext())entry(zip,(c.getInt(1)==1?"locked/":"page/")+c.getString(0),j.storage.decrypt(c.getBlob(2)));
                 }
-                try(Cursor c=j.db.rawQuery("SELECT id,day,label,done FROM tasks ORDER BY rowid",null)){
+                try(Cursor c=j.db.rawQuery("SELECT id,day,label,done,priority FROM tasks ORDER BY rowid",null)){
                     while(c.moveToNext())entry(zip,"task/"+c.getString(0),j.tasks.row(c).toString().getBytes(StandardCharsets.UTF_8));
                 }
                 zip.setLevel(0);
@@ -133,7 +139,7 @@ final class Archive {
                 int version=meta.getInt("version");
                 if(version!=1&&version!=2)throw new IOException("Unsupported version.");
                 j.db.delete("pages",null,null);j.db.delete("files",null,null);
-                j.db.delete("tasks",null,null);
+                j.db.delete("tasks",null,null);j.db.delete("task_bin",null,null);
                 for(String k:new String[]{"prefs","salt","check"})j.set(k,meta.getString(k));
                 j.prefs();j.set("space",stage.getName());
                 boolean complete=false;
@@ -166,6 +172,9 @@ final class Archive {
                     }
                 }
                 if(!complete||zip.getNextEntry()!=null)throw new IOException("Incomplete backup.");
+                JSONArray removed=meta.optJSONArray("removedMilestones");
+                if(removed!=null)for(int n=0;n<removed.length();n++)
+                    j.db.execSQL("UPDATE pages SET core=-2 WHERE hidden=0 AND core=2 AND id=?",new Object[]{removed.getString(n)});
                 j.db.setTransactionSuccessful();
             }finally{j.db.endTransaction();}
             success=true;j.cleanup();

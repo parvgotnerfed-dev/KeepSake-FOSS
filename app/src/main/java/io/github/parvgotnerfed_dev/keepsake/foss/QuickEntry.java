@@ -21,6 +21,20 @@ public final class QuickEntry extends Activity {
     private EditText title,note;
     private LinearLayout tasks;
     private Button save;
+    private TextView priorityButton;
+    private String priority="";
+    private JSONObject editingTask;
+    private void priorityLabel(){
+        priorityButton.setText(priority.isEmpty()?"Priority":priority);
+        GradientDrawable dot=null;
+        if(!priority.isEmpty()){
+            dot=new GradientDrawable();dot.setShape(GradientDrawable.OVAL);
+            dot.setColor(Tasks.color(priority));
+            int size=Math.round(priorityButton.getLineHeight()*.55f);
+            dot.setSize(size,size);
+        }
+        priorityButton.setCompoundDrawablesRelativeWithIntrinsicBounds(dot,null,null,null);
+    }
     private String date;
     private int rate;
     private String item;
@@ -30,7 +44,7 @@ public final class QuickEntry extends Activity {
 
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        DeviceAuth.applyCapture(this,getWindow());
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         setFinishOnTouchOutside(false);
@@ -147,8 +161,26 @@ public final class QuickEntry extends Activity {
         View rule=new View(this);rule.setBackgroundColor(skin.line);card.addView(rule,-1,skin.dp(1));
         title=field(todo?"Add a task":milestone?"Milestone title":"Title (optional)",todo?500:240,false);
         card.addView(title,-1,-2);
+        if(todo){
+            priorityButton=skin.label("",15,skin.accent,skin.body);
+            priorityButton.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+            priorityButton.setMinHeight(skin.dp(44));
+            priorityButton.setCompoundDrawablePadding(skin.dp(8));priorityLabel();
+            priorityButton.setOnClickListener(v->{
+                PopupMenu menu=new PopupMenu(this,v);
+                for(String level:new String[]{"No priority","URGENT","HIGH","MEDIUM","LOW"})menu.getMenu().add(level);
+                menu.setOnMenuItemClickListener(option->{
+                    priority=option.getTitle().toString();
+                    if(priority.equals("No priority"))priority="";
+                    priorityLabel();return true;
+                });
+                menu.show();
+            });
+            card.addView(priorityButton,-1,-2);
+        }
         if(milestone)title.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
         if(!todo){
+            View divider=new View(this);divider.setBackgroundColor(skin.line);card.addView(divider,-1,skin.dp(1));
             note=field(milestone?"Details (optional)":"A thought, a feeling, a little detail…",30000,true);
             card.addView(note,-1,-2);
             if(editing!=null){
@@ -248,6 +280,20 @@ public final class QuickEntry extends Activity {
             ImageView box=new ImageView(this);box.setImageBitmap(Shortcuts.box(skin,done));row.addView(box,skin.dp(22),skin.dp(22));
             TextView text=skin.label(item.optString("label"),16,done?skin.dim:skin.ink,skin.body);
             text.setGravity(Gravity.START);text.setPadding(skin.dp(10),skin.dp(8),0,skin.dp(8));
+            int color=Tasks.color(item.optString("priority"));
+            if(color!=0){
+                ImageView dot=new ImageView(this);dot.setImageBitmap(Shortcuts.dot(color));
+                int size=Math.round(text.getLineHeight()*.55f);
+                LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(size,size);
+                params.setMarginStart(skin.dp(10));row.addView(dot,params);
+            }
+            row.setOnLongClickListener(v->{
+                if(busy)return true;
+                if(title.length()>0&&editingTask==null){toast("Finish adding your task first.");return true;}
+                editingTask=item;priority=item.optString("priority");priorityLabel();
+                title.setText(item.optString("label"));title.requestFocus();title.setSelection(title.length());
+                save.setText("Save");return true;
+            });
             if(done)text.setPaintFlags(text.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG);
             row.addView(text,-1,-2);row.setOnClickListener(v->commit(item));
             row.setContentDescription((done?"Reopen ":"Complete ")+text.getText());tasks.addView(row,-1,-2);
@@ -266,10 +312,10 @@ public final class QuickEntry extends Activity {
         if(busy)return;
         android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
                 .setTitle("Delete this milestone?")
-                .setMessage("This removes the milestone and its attachments from your journal.")
+                .setMessage("Restore it with its attachments in Settings → Connect to AI (MCP) → Recovery.")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Delete",(d,w)->{deleting=true;commit(null);}).create();
-        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);dialog.show();
+        DeviceAuth.applyCapture(this,dialog.getWindow());dialog.show();
     }
     private static boolean hasRichContent(JSONObject page){
         // A plain EditText cannot round-trip rich spans or embedded voice/photo links.
@@ -298,6 +344,8 @@ public final class QuickEntry extends Activity {
         final String details=body;
         boolean remove=deleting;
         int mood=rate;
+        JSONObject original=editingTask;
+        String level=priority;
         MainActivity.io.execute(()->{
             try(Journal j=new Journal(this,false)){
                 if((todo||milestone)&&!date.equals(j.clock().getString("today")))
@@ -305,7 +353,11 @@ public final class QuickEntry extends Activity {
                 JSONArray list;
                 if(todo){
                     JSONObject op=new JSONObject().put("day",date);
-                    if(task==null)op.put("op","add").put("label",name);
+                    if(task==null){
+                        op.put("op",original==null?"add":"edit").put("label",name).put("priority",level);
+                        if(original!=null)op.put("id",original.getString("id")).put("previous",original.getString("label"))
+                            .put("oldPriority",original.optString("priority"));
+                    }
                     else op.put("op","tick").put("id",task.getString("id")).put("done",!task.getBoolean("done"));
                     list=j.tasks.change(op);
                 }else{
@@ -317,7 +369,10 @@ public final class QuickEntry extends Activity {
                 runOnUiThread(()->{
                     if(isDestroyed()||isFinishing())return;
                     if(todo){
-                        if(task==null&&title.getText().toString().trim().equals(name))title.setText("");
+                        if(task==null){
+                            if(title.getText().toString().trim().equals(name))title.setText("");
+                            editingTask=null;priority="";priorityLabel();save.setText("Add");
+                        }
                         renderTasks(list);busy=false;save.setEnabled(true);
                         if(task==null)toast("Task saved");
                     }else{toast(remove?"Milestone deleted":milestone?"Milestone saved":"Saved to Journal");setResult(RESULT_OK);finish();}

@@ -15,6 +15,7 @@ final class Journal implements Closeable {
     final SQLiteDatabase db;
     final Tasks tasks;
     final DeviceStorage storage;
+    private final ContentResolver resolver;
     final File root;
     final Map<String,JSONObject> grants=new ConcurrentHashMap<>();
     private byte[] vault;
@@ -22,7 +23,7 @@ final class Journal implements Closeable {
 
     Journal(Context c) throws Exception {this(c,true);}
     Journal(Context c,boolean tidy) throws Exception {
-        storage=new DeviceStorage(c);root=c.getFilesDir();
+        resolver=c.getContentResolver();storage=new DeviceStorage(c);root=c.getFilesDir();
         throttle=c.getSharedPreferences("attempts",0);
         db=c.openOrCreateDatabase("journal",0,null);
         try(Cursor r=db.rawQuery("PRAGMA secure_delete=ON",null)){r.moveToFirst();}
@@ -87,7 +88,10 @@ final class Journal implements Closeable {
     }
     void unlock(String pin)throws Exception {
         long now=System.currentTimeMillis();
-        long remaining=throttle.getLong("until",0)-now;
+        int boot=android.provider.Settings.Global.getInt(resolver,android.provider.Settings.Global.BOOT_COUNT,-1);
+        long remaining=PinDelay.remaining(throttle.getLong("until",0)-now,
+                throttle.getLong("elapsed",0)-android.os.SystemClock.elapsedRealtime(),
+                boot>=0&&boot==throttle.getInt("boot",-1));
         if(remaining>0)throw new IOException(PinDelay.message(remaining));
         if(!pin.matches("[0-9]{6,16}"))throw new IOException("Use 6 to 16 digits.");
         boolean create=get("salt").isEmpty();
@@ -106,7 +110,9 @@ final class Journal implements Closeable {
                 Arrays.fill(key,(byte)0);
                 int n=throttle.getInt("wrong",0)+1;
                 long delay=PinDelay.millis(n);
-                throttle.edit().putInt("wrong",n).putLong("until",System.currentTimeMillis()+delay).commit();
+                throttle.edit().putInt("wrong",n).putInt("boot",boot)
+                        .putLong("elapsed",android.os.SystemClock.elapsedRealtime()+delay)
+                        .putLong("until",System.currentTimeMillis()+delay).commit();
                 if(delay>0)throw new IOException(PinDelay.message(delay));
                 throw new IOException("That PIN didn’t match.");
             }
@@ -144,7 +150,28 @@ final class Journal implements Closeable {
         if(p==null)p=new JSONObject().put("day",date).put("id",uuid()).put("rate",0)
                 .put("tags",new JSONArray()).put("media",new JSONArray()).put("moodOnly",true)
                 .put("words",0).put("earned",false);
-        return new JSONObject().put("rate",p.optInt("rate")).put("tags",p.getJSONArray("tags"));
+        if(request.has("rate")||request.has("tags")){
+            if(request.has("rate")){
+                int rate=request.getInt("rate");
+                if(rate<0||rate>5)throw new IOException("Choose a valid rating.");
+                p.put("rate",rate);
+            }
+            if(request.has("tags")){
+                JSONArray tags=request.getJSONArray("tags");
+                if(tags.toString().length()>2000)throw new IOException("Shorten these mood tags.");
+                p.put("tags",tags);
+            }
+            if(p.optBoolean("moodOnly")&&p.optInt("rate")==0&&p.getJSONArray("tags").length()==0)
+                db.delete("pages","id=? AND hidden=0 AND core=-1",new String[]{p.getString("id")});
+            else{
+                byte[] data=p.toString().getBytes(StandardCharsets.UTF_8);
+                if(data.length>850000)throw new IOException("This page is full.");
+                putPage(p.getString("id"),false,data,p);
+            }
+        }
+        JSONObject result=new JSONObject().put("rate",p.optInt("rate")).put("tags",p.getJSONArray("tags"));
+        if(!p.optBoolean("moodOnly"))result.put("pageId",p.getString("id")).put("summary",summary(p));
+        return result;
     }
     JSONObject summary(JSONObject p)throws JSONException {
         JSONObject s=new JSONObject();
@@ -173,7 +200,7 @@ final class Journal implements Closeable {
         }
     }
     JSONObject open(String id,boolean hidden)throws Exception {
-        try(Cursor c=db.rawQuery("SELECT body FROM pages WHERE id=? AND hidden=?",new String[]{id,hidden?"1":"0"})){
+        try(Cursor c=db.rawQuery("SELECT body FROM pages WHERE core<>-2 AND id=? AND hidden=?",new String[]{id,hidden?"1":"0"})){
             if(!c.moveToFirst())throw new IOException("Page unavailable.");
             JSONObject p=decode(storage.decrypt(c.getBlob(0)),hidden);grant(p);return p;
         }
@@ -199,8 +226,9 @@ final class Journal implements Closeable {
         boolean hidden=q.optBoolean("hidden"),stats=q.optBoolean("stats");
         if(hidden)vaultKey();
         if(hidden&&stats)throw new IOException("Private pages are excluded from insights.");
-        String filter="hidden="+(hidden?1:0);
+        String filter="core<>-2 AND hidden="+(hidden?1:0);
         ArrayList<String> args=new ArrayList<>();
+        if(q.optBoolean("milestones"))filter+=" AND core=2";
         if(q.optBoolean("core"))filter+=" AND core>0";
         if(q.optBoolean("regular"))filter+=" AND core IN (0,1)";
         if(!stats)filter+=" AND core>=0";
@@ -294,8 +322,26 @@ final class Journal implements Closeable {
             }
         }
     }
+    JSONArray milestoneBin()throws Exception{
+        JSONArray items=new JSONArray();
+        try(Cursor c=db.rawQuery("SELECT id,day,summary FROM pages WHERE hidden=0 AND core=-2 ORDER BY day DESC,rowid DESC",null)){
+            while(c.moveToNext())items.put(new JSONObject().put("id",c.getString(0)).put("day",c.getString(1))
+                    .put("title",new JSONObject(storage.read(c.getString(2))).optString("title")));
+        }
+        return items;
+    }
+    void restoreMilestone(String id)throws Exception{
+        db.execSQL("UPDATE pages SET core=2 WHERE hidden=0 AND core=-2 AND id=?",new Object[]{checked(id)});
+    }
     void delete(String id,boolean hidden)throws Exception {
         JSONObject old=open(id,hidden);
+        if(!hidden&&old.optBoolean("milestone")){
+            // Keep the complete local page and its file ownership.
+            db.execSQL("UPDATE pages SET core=-2 WHERE core=2 AND hidden=0 AND id=?",new Object[]{id});
+            for(int i=0;i<old.getJSONArray("media").length();i++)
+                grants.remove(old.getJSONArray("media").getJSONObject(i).getString("id"));
+            return;
+        }
         db.beginTransaction();
         try{
             db.delete("files","owner=?",new String[]{id});db.delete("pages","id=?",new String[]{id});
